@@ -1,0 +1,373 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Dark mode follows the system only: no .dark class. */
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme inline {
+  /* next/font sets --font-instrument-sans and --font-archivo on <html> (app/layout.tsx). */
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo), "Arial Narrow", ui-sans-serif, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-field: var(--field);
+  --color-focus: var(--focus);
+  --color-rule: var(--rule);
+  --color-toggle: var(--toggle);
+  --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
+  --color-viz-fill: var(--viz-fill);
+  --color-viz-track: var(--viz-track);
+  --color-viz-seq-0: var(--viz-seq-0);
+  --color-viz-seq-1: var(--viz-seq-1);
+  --color-viz-seq-2: var(--viz-seq-2);
+  --color-viz-seq-3: var(--viz-seq-3);
+  --color-viz-seq-4: var(--viz-seq-4);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Contrast notes are WCAG minimums: recheck them when a colour changes. */
+:root {
+  --background: #f5f2ec;
+  --foreground: #1a1814;
+  --card: #fcfaf6;
+  --card-foreground: #1a1814;
+  --popover: #fcfaf6;
+  --popover-foreground: #1a1814;
+  --primary: #1a1814;
+  --primary-foreground: #f5f2ec;
+  --secondary: #ebe7e0;
+  --secondary-foreground: #1a1814;
+  --muted: #ebe7e0;
+  --muted-foreground: #696257; /* at least 4.5:1 on background, card and muted */
+  --accent: #ebe7e0; /* hover wash */
+  --accent-foreground: #1a1814;
+  --destructive: #a1243d;
+  --border: #ddd9cf;
+  --input: #cdc7bb; /* decorative outline of controls identified by their text */
+  --field: #857d71; /* text-entry outline: at least 3:1 on background, card and accent */
+  --focus: #1a1814;
+  --rule: #1a1814;
+  --toggle: #8d8579; /* undone toggle ring: at least 3:1 on background */
+  --signal: #d05418; /* done and progress */
+  --signal-foreground: #ffffff;
+  --mod-strength: #285388; /* Strength, Core */
+  --mod-intensity: #ab6e9e; /* HIIT, Dance, Kickboxing */
+  --mod-endurance: #117555; /* Cycling, Treadmill, Rowing, Time to Walk/Run */
+  --mod-mind: #8a8b3e; /* Yoga, Pilates, Mindful Cooldown, Meditation */
+  /* Sequential ramp for the share done. Never for text. */
+  --viz-fill: #d05418;
+  --viz-track: #eaddd3;
+  --viz-seq-0: #eaddd3;
+  --viz-seq-1: #d99b76;
+  --viz-seq-2: #db7b4b;
+  --viz-seq-3: #d05418;
+  --viz-seq-4: #973818;
+  --radius: 0.375rem;
+
+  --app-header-h: 52px;
+  --app-tabbar-h: 54px;
+  --week-header-h: 42px;
+  /* 0 on short screens, where week headers don't stick. Same height query as sticky-under-header; change both. */
+  --week-header-stuck-h: 0px;
+  /* Height of a sticky-save-bar with 44px buttons; change both. */
+  --sticky-save-h: calc(1px + 2 * 0.75rem + 2.75rem);
+  --page-gutter: 1rem;
+}
+
+@media (width >= 40rem) {
+  :root {
+    --app-header-h: 60px;
+    --page-gutter: 1.75rem;
+  }
+}
+
+@media (height >= 35rem) {
+  :root {
+    --week-header-stuck-h: var(--week-header-h);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #110f0d;
+    --foreground: #ede9e1;
+    --card: #1a1815;
+    --card-foreground: #ede9e1;
+    --popover: #1f1d1a;
+    --popover-foreground: #ede9e1;
+    --primary: #ede9e1;
+    --primary-foreground: #110f0d;
+    --secondary: #24211d;
+    --secondary-foreground: #ede9e1;
+    --muted: #24211d;
+    --muted-foreground: #a49e94;
+    --accent: #24211d;
+    --accent-foreground: #ede9e1;
+    --destructive: #f693a0;
+    --border: #2e2b26;
+    --input: #3d3934;
+    --field: #736e66; /* at least 3:1 on background, card and accent */
+    --focus: #ede9e1;
+    --rule: #615d56;
+    --toggle: #6d6861; /* at least 3:1 on background */
+    --signal: #f0772d;
+    --signal-foreground: #110f0d;
+    --mod-strength: #4076b9;
+    --mod-intensity: #bf80b1;
+    --mod-endurance: #2c8766;
+    --mod-mind: #9c9e48;
+    /* Reversed in dark: more done is lighter. */
+    --viz-fill: #f0772d;
+    --viz-track: #2e241d;
+    --viz-seq-0: #2e241d;
+    --viz-seq-1: #703e25;
+    --viz-seq-2: #b1572d;
+    --viz-seq-3: #f0772d;
+    --viz-seq-4: #f9c191;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-focus;
+  }
+  html {
+    color-scheme: light dark;
+    @apply font-sans;
+    /* Keeps focused elements clear of the sticky chrome (WCAG 2.4.11); 0.5rem leaves room for the focus outline. */
+    scroll-padding-top: calc(var(--app-header-h) + env(safe-area-inset-top) + var(--week-header-stuck-h) + 0.5rem);
+    scroll-padding-bottom: calc(var(--app-tabbar-h) + env(safe-area-inset-bottom) + 0.5rem);
+  }
+  html:has([data-sticky-save]) {
+    scroll-padding-bottom: calc(var(--app-tabbar-h) + env(safe-area-inset-bottom) + var(--sticky-save-h) + 0.5rem);
+  }
+  @media (width >= 40rem) {
+    html {
+      scroll-padding-bottom: 0;
+    }
+    html:has([data-sticky-save]) {
+      scroll-padding-bottom: calc(var(--sticky-save-h) + env(safe-area-inset-bottom) + 0.5rem);
+    }
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/*
+ * Type and ledger utilities
+ *
+ *   font-display           Condensed Archivo for titles and figures. Set text-[..] and leading-[..] per use.
+ *   rule-top               1.5px ink rule that opens a section, a release week or a stat ledger.
+ *   meta-dots              Middots between inline children, read as commas by assistive tech.
+ *   sticky-under-header    Sticks below the app header on screens at least 35rem tall. Pair with z-30 and a background.
+ *   focus-ring             Ink outline outside the element on :focus-visible. The default; never use ring-* halos.
+ *   focus-ring-inset       Same, inside the edge: full rows, cells, tabs, anything in overflow-hidden.
+ *   focus-outline(-inset)  The outline alone, for state variants when the focus is on another element.
+ *   tap-target             44x44 minimum hit area through ::after, so don't combine it with after:* styles.
+ *   forced-on              Highlight fill in forced colours for "on" controls: aria-pressed:forced-on.
+ *   page-gutter-x          Side padding of the app's <main>, safe areas included.
+ *   page-bleed-x           Extends a bar to the page edges. In a column capped from sm up, use max-sm:page-bleed-x.
+ *   sticky-save-bar        A form's sticky action bar. Mark it data-sticky-save so focus stays clear of it.
+ */
+@utility font-display {
+  font-family: var(--font-archivo), "Arial Narrow", ui-sans-serif, sans-serif;
+  font-stretch: 62%;
+  /* Fallback for engines that ignore font-stretch on variable fonts. */
+  font-variation-settings: "wdth" 62;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  word-spacing: 0.08em;
+}
+
+@utility rule-top {
+  border-top: 1.5px solid var(--rule);
+}
+
+@utility meta-dots {
+  & > * + *::before {
+    /* Alt text is a comma, not "": inline children would otherwise be read as one word. The first declaration is the
+       fallback for engines without the alt syntax. */
+    content: "·";
+    content: "·" / ", ";
+    margin-inline: 0.3em;
+    opacity: 0.7;
+  }
+}
+
+/* Same height query as --week-header-stuck-h; change both. */
+@utility sticky-under-header {
+  @media (height >= 35rem) {
+    position: sticky;
+    top: calc(var(--app-header-h) - 1px + env(safe-area-inset-top));
+  }
+}
+
+@utility focus-ring {
+  outline: none;
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+@utility focus-ring-inset {
+  outline: none;
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+}
+
+@utility focus-outline {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@utility focus-outline-inset {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+@utility tap-target {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+@utility forced-on {
+  @media (forced-colors: active) {
+    /* !important: Tailwind emits this before same-variant colour utilities, which would otherwise win. */
+    forced-color-adjust: none !important;
+    border-color: Highlight !important;
+    background-color: Highlight !important;
+    color: HighlightText !important;
+  }
+}
+
+@utility page-gutter-x {
+  padding-left: max(var(--page-gutter), env(safe-area-inset-left));
+  padding-right: max(var(--page-gutter), env(safe-area-inset-right));
+}
+
+@utility page-bleed-x {
+  margin-left: calc(-1 * max(var(--page-gutter), env(safe-area-inset-left)));
+  margin-right: calc(-1 * max(var(--page-gutter), env(safe-area-inset-right)));
+  padding-left: max(var(--page-gutter), env(safe-area-inset-left));
+  padding-right: max(var(--page-gutter), env(safe-area-inset-right));
+}
+
+/* --sticky-save-h adds up this padding and border; change both. */
+@utility sticky-save-bar {
+  position: sticky;
+  bottom: calc(var(--app-tabbar-h) + env(safe-area-inset-bottom));
+  z-index: 10;
+  border-top-width: 1px;
+  background-color: var(--card);
+  padding-block: 0.75rem;
+  @media (width >= 40rem) {
+    bottom: 0;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 0.75rem);
+  }
+}
+
+/* Sonner injects unlayered CSS at runtime, so these overrides are unlayered and one attribute more specific. */
+[data-sonner-toaster][data-sonner-theme] {
+  font-family: inherit;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: var(--radius);
+  box-shadow: 0 6px 16px -10px rgb(0 0 0 / 0.25);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"]:focus-visible {
+  box-shadow: 0 6px 16px -10px rgb(0 0 0 / 0.25);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-title] {
+  font-weight: 500;
+  line-height: 1.4;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-description] {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] svg {
+  margin: 0;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] {
+  height: auto;
+  padding: 2px 0;
+  background: transparent;
+  color: var(--popover-foreground);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--muted-foreground);
+  text-underline-offset: 3px;
+}
+/* A 44px target on phones; the negative margins keep the toast's height. */
+@media (width < 40rem) {
+  [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] {
+    min-height: 44px;
+    margin-block: -11px;
+    margin-right: -10px;
+    padding: 0 10px;
+  }
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button]:hover {
+  text-decoration-color: currentColor;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button]:focus-visible {
+  box-shadow: none;
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-cancel] {
+  color: var(--muted-foreground);
+}

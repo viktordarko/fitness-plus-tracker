@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Fitness+ Tracker</title>
+  <rect width="512" height="512" fill="#1a1814"/>
+  <path d="M185 108H339V164H249V236H323V292H249V404H185Z" fill="#f5f2ec"/>
+  <rect x="275" y="340" width="64" height="64" fill="#f0772d"/>
+</svg>

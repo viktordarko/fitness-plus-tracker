@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(pnpm check)",
+      "Bash(pnpm -s check)",
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm -s typecheck)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm -s lint)",
+      "Bash(pnpm test)",
+      "Bash(pnpm -s test)",
+      "Bash(pnpm test:db)",
+      "Bash(pnpm -s test:db)",
+      "Bash(pnpm build)",
+      "Bash(pnpm -s build)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(vercel *)",
+      "Bash(pnpm sync *)",
+      "Bash(*supabase link*)",
+      "Bash(*supabase db push*)",
+      "Bash(*supabase db reset*)",
+      "Bash(*supabase*--remote*)",
+      "Bash(docker rm *)",
+      "Bash(docker * prune*)"
+    ],
+    "deny": ["Read(./.env)", "Read(./.env.*)", "Read(!.env.example)", "Bash(*supabase stop*--all*)"]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-protected.mjs"],
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/format-lint.mjs"],
+            "timeout": 30,
+            "statusMessage": "oxlint + oxfmt"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/typecheck-on-stop.mjs"],
+            "timeout": 120,
+            "statusMessage": "Typechecking"
+          }
+        ]
+      }
+    ]
+  }
+}
