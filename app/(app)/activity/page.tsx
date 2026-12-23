@@ -6,8 +6,10 @@ import { LocalTime } from "@/components/local-time";
 import { ModalityIcon } from "@/components/modality-icon";
 import { PageTitle } from "@/components/page-title";
 import { Section } from "@/components/section-heading";
+import { ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireViewer } from "@/lib/auth";
+import { ViewerCheck } from "@/components/viewer-check";
+import { getViewer } from "@/lib/auth";
 import { formatDay } from "@/lib/dates";
 import type { BulkCriteria } from "@/lib/filters/bulk";
 import { modalityStyle } from "@/lib/modality";
@@ -20,6 +22,7 @@ export const metadata: Metadata = { title: "Activity" };
 export default function ActivityPage() {
   return (
     <>
+      <ViewerCheck />
       <PageTitle>Activity</PageTitle>
       <Section title="Bulk changes" id="bulk-changes">
         <Suspense fallback={<ActionsSkeleton />}>
@@ -82,7 +85,18 @@ function MetaLine({ parts }: { parts: ReactNode[] }) {
 }
 
 async function Actions() {
-  await requireViewer("/activity");
+  if (!(await getViewer()))
+    return (
+      <EmptyState
+        title="Bulk changes need an account"
+        description="Signed in, you can mark a whole series done at once, and undo it here."
+        action={
+          <ButtonLink href="/login?next=/activity" size="sm" variant="outline" className="max-sm:h-11">
+            Sign in
+          </ButtonLink>
+        }
+      />
+    );
   const supabase = await createClient();
   const [{ data: actions, error }, modalities, people] = await Promise.all([
     supabase

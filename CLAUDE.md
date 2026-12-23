@@ -26,11 +26,16 @@ edited TypeScript stops. Don't run Prettier or ESLint, and don't hand-format.
 
 - `app/(app)/` the app; `app/login`, `app/about`; `app/api/cron/*` Vercel crons (Bearer `CRON_SECRET`, checked by
   `lib/cron.ts`); `app/api/admin/sync` manual sync.
-- `proxy.ts` is Next 16's middleware: it refreshes the session and sends signed-out visitors to `/login`. Every page,
-  route handler and server action still checks auth itself (`requireViewer()`, `requireAdmin()`, `getViewer()` in
-  `lib/auth.ts`).
-- Supabase clients: `lib/supabase/server.ts` (per request, RLS applies) and `admin.ts` (secret key, bypasses RLS:
-  only the sync, crons and code that already verified an admin). The browser never talks to Supabase directly.
+- `proxy.ts` is Next 16's middleware: it refreshes the session and sends signed-out visitors of member-only pages to
+  `/login`. Every page, route handler and server action still checks auth itself (`requireViewer()`,
+  `requireAdmin()`, `getViewer()` in `lib/auth.ts`).
+- Signed-out visitors browse the catalog. Pages read through `catalogClient(viewer)`: the visitor client (anon role,
+  cached for an hour) or the user's. What visitors tick, rate or write stays in localStorage (`lib/local-log.ts`), and
+  `lib/local-stats.ts` adds it to the stats. A component gets `facts` (non-null) when it should save locally. Every page
+  that visitors can open renders `<ViewerCheck />`. After a write to the catalog, clear `CATALOG_TAG`.
+- Supabase clients: `lib/supabase/server.ts` (per request, RLS applies), `catalog.ts` (above) and `admin.ts` (secret
+  key, bypasses RLS: only the sync, crons and code that already verified an admin). The browser never talks to
+  Supabase directly.
 - Admin server actions start with `adminClient()` from `lib/admin/action.ts`: server actions are public endpoints.
 - Client components call server actions through `attempt()` (`lib/attempt.ts`), outside `startTransition`: a dropped
   connection becomes a toast instead of the error screen, and navigation keeps working meanwhile.

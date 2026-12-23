@@ -7,7 +7,9 @@ import { setDone } from "@/app/(app)/workouts/actions";
 import { useHeldValue } from "@/components/workouts/held-value";
 import { attempt } from "@/lib/attempt";
 import { formatDay, todayIn } from "@/lib/dates";
+import { NOT_STORED, saveLocal, useLocalState } from "@/lib/local-log";
 import { cn } from "@/lib/utils";
+import type { WorkoutFacts } from "@/lib/workout-facts";
 
 export interface DoneState {
   done: boolean;
@@ -15,11 +17,21 @@ export interface DoneState {
   doneOn: string | null;
 }
 
-/** `state` must be the object the Server Component passed (see useHeldValue). */
-export function useDone(workoutId: string, state: DoneState) {
+/**
+ * `state` must be the object the Server Component passed (see useHeldValue). With `facts` the visitor is signed out, and
+ * their local log replaces it.
+ */
+export function useDone(workoutId: string, state: DoneState, facts: WorkoutFacts | null) {
   const { value, pending, hold } = useHeldValue(state, state);
+  const local = useLocalState(workoutId);
+  const { done, doneOn } = facts ? local : value;
 
   async function save(next: DoneState, replaceDate = false): Promise<boolean> {
+    if (facts) {
+      const stored = saveLocal(workoutId, facts, next);
+      if (!stored) toast.error(NOT_STORED);
+      return stored;
+    }
     const held = hold(next);
     const result = await attempt(() => setDone({ workoutId, ...next, replaceDate }));
     if (!result.ok) {
@@ -32,7 +44,6 @@ export function useDone(workoutId: string, state: DoneState) {
   }
 
   async function toggle() {
-    const { done, doneOn } = value;
     const saved = await save(done ? { done: false, doneOn: null } : { done: true, doneOn: todayIn() });
     if (saved && done && doneOn)
       toast("Marked not done", {
@@ -43,7 +54,8 @@ export function useDone(workoutId: string, state: DoneState) {
   }
 
   return {
-    ...value,
+    done,
+    doneOn,
     pending,
     toggle: () => void toggle(),
     /** Sets the date of a done workout; null clears it. */
@@ -102,14 +114,16 @@ export function DoneCheck({
 export function DoneToggle({
   workoutId,
   state,
+  facts,
   label,
   className,
 }: {
   workoutId: string;
   state: DoneState;
+  facts: WorkoutFacts | null;
   label: string;
   className?: string;
 }) {
-  const { done, pending, toggle } = useDone(workoutId, state);
+  const { done, pending, toggle } = useDone(workoutId, state, facts);
   return <DoneCheck done={done} pending={pending} label={label} onToggle={toggle} className={className} />;
 }

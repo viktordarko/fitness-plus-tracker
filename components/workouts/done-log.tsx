@@ -10,9 +10,20 @@ import { useToday } from "@/components/workouts/use-today";
 import { formatDay } from "@/lib/dates";
 import { formText } from "@/lib/form-data";
 import { cn } from "@/lib/utils";
+import type { WorkoutFacts } from "@/lib/workout-facts";
 
-export function DoneLog({ workoutId, state, label }: { workoutId: string; state: DoneState; label: string }) {
-  const { done, doneOn, pending, toggle, setDate } = useDone(workoutId, state);
+export function DoneLog({
+  workoutId,
+  state,
+  facts,
+  label,
+}: {
+  workoutId: string;
+  state: DoneState;
+  facts: WorkoutFacts | null;
+  label: string;
+}) {
+  const { done, doneOn, pending, toggle, setDate } = useDone(workoutId, state, facts);
   const [editing, setEditing] = useState(false);
   const today = useToday();
   const editButton = useRef<HTMLButtonElement>(null);

@@ -1,9 +1,10 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { updateTag } from "next/cache";
 import { z } from "zod";
 import { adminClient, dbFailure, emptyToNull, type AdminResult } from "@/lib/admin/action";
 import { tryRefreshSearchText, workoutIdsForPerson } from "@/lib/admin/search-text";
+import { CATALOG_TAG } from "@/lib/supabase/catalog";
 
 const ERRORS = {
   in_use: "This person is still in use: a workout, its source values or your edits name them.",
@@ -50,7 +51,7 @@ export async function savePerson(input: PersonInput): Promise<AdminResult<{ sear
     before.display_name !== fields.display_name
       ? await tryRefreshSearchText(supabase, () => workoutIdsForPerson(supabase, id))
       : 0;
-  refresh();
+  updateTag(CATALOG_TAG);
   return { ok: true, data: { searchUpdated } };
 }
 
@@ -64,6 +65,6 @@ export async function deleteUnusedPerson(input: { id: string }): Promise<AdminRe
 
   const { error } = await supabase.rpc("admin_delete_unused_person", { p_id: id.data });
   if (error) return dbFailure(error, ERRORS);
-  refresh();
+  updateTag(CATALOG_TAG);
   return { ok: true, data: undefined };
 }

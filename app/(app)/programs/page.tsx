@@ -7,14 +7,17 @@ import { ModalityMark } from "@/components/modality-mark";
 import { PageTitle } from "@/components/page-title";
 import { ProgressBar } from "@/components/stats/progress-bar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireViewer } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { ViewerCheck } from "@/components/viewer-check";
+import { LocalDoneCount, LocalProgressBar } from "@/components/workouts/local-progress";
+import { getViewer } from "@/lib/auth";
+import { catalogClient } from "@/lib/supabase/catalog";
 
 export const metadata: Metadata = { title: "Programs" };
 
 export default function ProgramsPage() {
   return (
     <>
+      <ViewerCheck />
       <PageTitle>Programs</PageTitle>
       <Suspense fallback={<ProgramsSkeleton />}>
         <Programs />
@@ -43,11 +46,11 @@ function ProgramsSkeleton() {
 }
 
 async function Programs() {
-  await requireViewer("/programs");
-  const supabase = await createClient();
+  const viewer = await getViewer();
+  const supabase = await catalogClient(viewer);
   const { data: programs, error } = await supabase
     .from("programs")
-    .select("slug, name, modalities(name, slug), program_episodes(workouts(user_workouts(is_done)))")
+    .select("slug, name, modalities(name, slug), program_episodes(workout_id, workouts(user_workouts(is_done)))")
     .is("source_missing_at", null)
     .order("name");
   if (error) throw new Error(error.message);
@@ -60,7 +63,8 @@ async function Programs() {
   return (
     <ul className="flex flex-col divide-y border-b rule-top">
       {programs.map((p) => {
-        const total = p.program_episodes.length;
+        const ids = p.program_episodes.map((e) => e.workout_id);
+        const total = ids.length;
         const done = p.program_episodes.filter((e) => e.workouts?.user_workouts.some((u) => u.is_done)).length;
         return (
           <li key={p.slug}>
@@ -84,9 +88,14 @@ async function Programs() {
               {total > 0 && (
                 <span className="flex w-24 flex-col items-end gap-1.5 text-[13px] text-muted-foreground tabular-nums">
                   <span className="whitespace-nowrap">
-                    <b className="font-semibold text-foreground">{done}</b> of {total} done
+                    <b className="font-semibold text-foreground">{viewer ? done : <LocalDoneCount ids={ids} />}</b> of{" "}
+                    {total} done
                   </span>
-                  <ProgressBar value={done} max={total} className="w-full" />
+                  {viewer ? (
+                    <ProgressBar value={done} max={total} className="w-full" />
+                  ) : (
+                    <LocalProgressBar ids={ids} className="w-full" />
+                  )}
                 </span>
               )}
             </Link>

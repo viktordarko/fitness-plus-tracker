@@ -8,17 +8,20 @@ import { FilterStrip, FilterStripSelect, FilterStripSubmit } from "@/components/
 import { PageTitle } from "@/components/page-title";
 import { ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ViewerCheck } from "@/components/viewer-check";
 import { WeekSection } from "@/components/workouts/week-header";
 import { WorkoutRow } from "@/components/workouts/workout-row";
 import { WorkoutRowSkeleton } from "@/components/workouts/workout-row-skeleton";
-import { requireViewer } from "@/lib/auth";
+import { getViewer } from "@/lib/auth";
 import { isRejectedCursor, nextPageParams, parseWorkoutCursor, type WorkoutCursor } from "@/lib/cursor";
 import type { Database, Json } from "@/lib/database.types";
 import { formatDay, isoWeek, startOfIsoWeek } from "@/lib/dates";
 import { appliedFilters, hrefWithout, stripPerson, type FilterOptions } from "@/lib/filters/applied";
-import { filterFromSearchParams, type WorkoutFilter } from "@/lib/filters/workout-filter";
-import { createClient } from "@/lib/supabase/server";
+import { catalogOnly, filterFromSearchParams, type WorkoutFilter } from "@/lib/filters/workout-filter";
+import { formatCount } from "@/lib/format";
+import { catalogClient } from "@/lib/supabase/catalog";
 import { titleStartsWith } from "@/lib/title-match";
+import type { WorkoutFacts } from "@/lib/workout-facts";
 import { SearchField } from "./search-field";
 
 export const metadata: Metadata = { title: "Workouts" };
@@ -28,11 +31,10 @@ const PAGE_SIZE = 50;
 type Params = PageProps<"/workouts">["searchParams"];
 type SearchRow = Database["public"]["Functions"]["search_workouts"]["Returns"][number];
 
-const figures = new Intl.NumberFormat("en-GB");
-
 export default function WorkoutsPage({ searchParams }: PageProps<"/workouts">) {
   return (
     <>
+      <ViewerCheck />
       <PageTitle>Workouts</PageTitle>
       <Suspense fallback={<FiltersSkeleton />}>
         <Filters searchParams={searchParams} />
@@ -51,8 +53,8 @@ export default function WorkoutsPage({ searchParams }: PageProps<"/workouts">) {
               <DoneCount searchParams={searchParams} />
             </Suspense>
           </p>
-          <Suspense fallback={<BulkLink href="/workouts/bulk" />}>
-            <FilteredBulkLink searchParams={searchParams} />
+          <Suspense>
+            <BulkLink searchParams={searchParams} />
           </Suspense>
         </div>
         <Suspense fallback={<ListSkeleton />}>
@@ -63,59 +65,64 @@ export default function WorkoutsPage({ searchParams }: PageProps<"/workouts">) {
   );
 }
 
+async function listFilter(searchParams: Params): Promise<WorkoutFilter> {
+  const filter = filterFromSearchParams(await searchParams);
+  return (await getViewer()) ? filter : catalogOnly(filter);
+}
+
 /** Takes the filter as a JSON string so cache() can match it and both counts share one query. */
 const countWorkouts = cache(async (filter: string) => {
-  const supabase = await createClient();
+  const supabase = await catalogClient(await getViewer());
   const { data, error } = await supabase.rpc("count_workouts", { p: JSON.parse(filter) as Json });
   if (error) throw new Error(error.message);
   return data as { total: number; done: number };
 });
 
-async function counts(searchParams: Params) {
-  await requireViewer("/workouts");
-  return countWorkouts(JSON.stringify(filterFromSearchParams(await searchParams)));
-}
+const counts = async (searchParams: Params) => countWorkouts(JSON.stringify(await listFilter(searchParams)));
 
 async function TotalCount({ searchParams }: { searchParams: Params }) {
   const { total } = await counts(searchParams);
   return (
     <>
-      <span className="font-semibold text-foreground">{figures.format(total)}</span> workout{total === 1 ? "" : "s"}
+      <span className="font-semibold text-foreground">{formatCount(total)}</span> workout{total === 1 ? "" : "s"}
     </>
   );
 }
 
 async function DoneCount({ searchParams }: { searchParams: Params }) {
+  if (!(await getViewer())) return null;
   const { done } = await counts(searchParams);
   return (
     <span>
-      <span className="font-semibold text-foreground">{figures.format(done)}</span> done
+      <span className="font-semibold text-foreground">{formatCount(done)}</span> done
     </span>
   );
 }
 
-function BulkLink({ href }: { href: string }) {
+async function BulkLink({ searchParams }: { searchParams: Params }) {
+  if (!(await getViewer())) return null;
+  const { modality, people } = await listFilter(searchParams);
+  const params = new URLSearchParams();
+  if (modality) params.set("modality", modality);
+  if (people) params.set("people", people.join(","));
   return (
-    <ButtonLink href={href} size="sm" variant="outline" className="ml-auto max-sm:h-11">
+    <ButtonLink
+      href={params.size ? `/workouts/bulk?${params}` : "/workouts/bulk"}
+      size="sm"
+      variant="outline"
+      className="ml-auto max-sm:h-11"
+    >
       <ListTodoIcon data-icon="inline-start" strokeWidth={1.75} />
       Bulk check-off
     </ButtonLink>
   );
 }
 
-async function FilteredBulkLink({ searchParams }: { searchParams: Params }) {
-  const { modality, people } = filterFromSearchParams(await searchParams);
-  const params = new URLSearchParams();
-  if (modality) params.set("modality", modality);
-  if (people) params.set("people", people.join(","));
-  return <BulkLink href={params.size ? `/workouts/bulk?${params}` : "/workouts/bulk"} />;
-}
-
 async function Filters({ searchParams }: { searchParams: Params }) {
-  await requireViewer("/workouts");
+  const viewer = await getViewer();
   const params = await searchParams;
-  const filter = filterFromSearchParams(params);
-  const supabase = await createClient();
+  const filter = await listFilter(searchParams);
+  const supabase = await catalogClient(viewer);
   const { data, error } = await supabase.rpc("filter_options");
   if (error) throw new Error(error.message);
   const options = data as unknown as FilterOptions;
@@ -137,7 +144,7 @@ async function Filters({ searchParams }: { searchParams: Params }) {
     >
       <SearchField q={filter.q ?? ""} />
       {/* Weighted so the longest value of each cell fits a 360px screen. */}
-      <FilterStrip weights={[1.5, 1, 0.9]}>
+      <FilterStrip weights={viewer ? [1.5, 1, 0.9] : [1.5, 1]}>
         <FilterStripSelect
           name="modality"
           label="Modality"
@@ -156,16 +163,18 @@ async function Filters({ searchParams }: { searchParams: Params }) {
             ...people.map((p) => ({ value: p.slug, label: p.name })),
           ]}
         />
-        <FilterStripSelect
-          name="status"
-          label="Status"
-          defaultValue={status}
-          options={[
-            { value: "", label: "Done and not done", short: "Any" },
-            { value: "not_done", label: "Not done" },
-            { value: "done", label: "Done" },
-          ]}
-        />
+        {viewer && (
+          <FilterStripSelect
+            name="status"
+            label="Status"
+            defaultValue={status}
+            options={[
+              { value: "", label: "Done and not done", short: "Any" },
+              { value: "not_done", label: "Not done" },
+              { value: "done", label: "Done" },
+            ]}
+          />
+        )}
         <FilterStripSubmit>Filter</FilterStripSubmit>
       </FilterStrip>
       {/* Filters without a cell, carried along so a select change keeps them. */}
@@ -210,13 +219,13 @@ function groupByWeek(rows: SearchRow[]): WeekGroup[] {
 }
 
 async function WorkoutList({ searchParams }: { searchParams: Params }) {
-  await requireViewer("/workouts");
+  const viewer = await getViewer();
   const params = await searchParams;
-  const filter: WorkoutFilter = filterFromSearchParams(params);
+  const filter = await listFilter(searchParams);
   // Null when malformed: shows the first page.
   const cursor = parseWorkoutCursor(params.after);
 
-  const supabase = await createClient();
+  const supabase = await catalogClient(viewer);
   const search = (after: WorkoutCursor | null) =>
     supabase.rpc("search_workouts", {
       p: filter as Json,
@@ -274,7 +283,7 @@ async function WorkoutList({ searchParams }: { searchParams: Params }) {
     <div className="flex flex-col">
       <div className="flex flex-col gap-[18px]">
         {groups.map((group, index) => (
-          <ReleaseWeek key={group.key} group={group} exactCount={isWhole(group, index)} />
+          <ReleaseWeek key={group.key} group={group} exactCount={isWhole(group, index)} signedIn={viewer !== null} />
         ))}
       </div>
       {nextParams && (
@@ -288,8 +297,20 @@ async function WorkoutList({ searchParams }: { searchParams: Params }) {
   );
 }
 
+function factsOf(w: SearchRow): WorkoutFacts {
+  return {
+    modality: { slug: w.modality_slug, name: w.modality_name },
+    person: w.person_slug ? { slug: w.person_slug, name: w.person_name } : null,
+    weekly: w.release_kind === "weekly",
+    releaseDate: w.release_date,
+    episode: w.episode,
+    durationMin: w.duration_min,
+    music: w.music_genre,
+  };
+}
+
 /** Most titles open with the modality, so the meta names it only when the title doesn't. */
-function ReleaseWeek({ group, exactCount }: { group: WeekGroup; exactCount: boolean }) {
+function ReleaseWeek({ group, exactCount, signedIn }: { group: WeekGroup; exactCount: boolean; signedIn: boolean }) {
   const week = group.key === "none" ? null : isoWeek(group.key);
   const count = group.rows.length;
   return (
@@ -311,6 +332,7 @@ function ReleaseWeek({ group, exactCount }: { group: WeekGroup; exactCount: bool
           meta={[titleStartsWith(w.title, w.modality_name) ? null : w.modality_name]}
           done={w.is_done}
           doneOn={w.done_on}
+          facts={signedIn ? null : factsOf(w)}
           toggleLabel={w.episode !== null ? `${w.title}, episode ${w.episode}` : w.title}
         />
       ))}

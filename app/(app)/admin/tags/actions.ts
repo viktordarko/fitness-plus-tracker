@@ -1,9 +1,10 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { updateTag } from "next/cache";
 import { z } from "zod";
 import { adminClient, dbFailure, type AdminResult } from "@/lib/admin/action";
 import { tryRefreshSearchText, workoutIdsForTag } from "@/lib/admin/search-text";
+import { CATALOG_TAG } from "@/lib/supabase/catalog";
 import { TAG_KINDS } from "@/lib/sync/types";
 
 const ERRORS = {
@@ -34,7 +35,7 @@ export async function renameTag(
   if (error) return dbFailure(error);
   if (!data?.length) return { ok: false, error: ERRORS.not_found };
   const searchUpdated = await tryRefreshSearchText(supabase, () => workoutIdsForTag(supabase, parsed.data.id));
-  refresh();
+  updateTag(CATALOG_TAG);
   return { ok: true, data: { searchUpdated } };
 }
 
@@ -73,7 +74,7 @@ export async function mergeTag(
   if (error) return dbFailure(error, ERRORS);
   const moved = (data as { moved_links?: number } | null)?.moved_links ?? 0;
   const searchUpdated = await tryRefreshSearchText(supabase, () => workoutIdsForTag(supabase, into.id));
-  refresh();
+  updateTag(CATALOG_TAG);
   return { ok: true, data: { moved, into: into.label, searchUpdated } };
 }
 
@@ -113,7 +114,7 @@ export async function addAlias(input: z.input<typeof aliasSchema>): Promise<Admi
     .from("tag_aliases")
     .insert({ kind: tag.kind, source_value: sourceValue, tag_id: tag.id });
   if (error) return dbFailure(error);
-  refresh();
+  updateTag(CATALOG_TAG);
   return { ok: true, data: undefined };
 }
 
@@ -131,7 +132,7 @@ export async function removeAlias(input: z.input<typeof removeAliasSchema>): Pro
     .eq("kind", parsed.data.kind)
     .eq("source_value", parsed.data.value);
   if (error) return dbFailure(error);
-  refresh();
+  updateTag(CATALOG_TAG);
   return { ok: true, data: undefined };
 }
 
@@ -145,6 +146,6 @@ export async function deleteUnusedTag(input: { id: string }): Promise<AdminResul
 
   const { error } = await supabase.rpc("admin_delete_unused_tag", { p_id: id.data });
   if (error) return dbFailure(error, ERRORS);
-  refresh();
+  updateTag(CATALOG_TAG);
   return { ok: true, data: undefined };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bulkCriteriaSchema } from "@/lib/filters/bulk";
 import { formatEpisodeList, parseEpisodeList } from "@/lib/filters/episodes";
-import { filterFromSearchParams } from "@/lib/filters/workout-filter";
+import { catalogOnly, filterFromSearchParams } from "@/lib/filters/workout-filter";
 
 describe("parseEpisodeList", () => {
   const episodes = (text: string) => parseEpisodeList(text).episodes;
@@ -117,5 +117,12 @@ describe("bulkCriteriaSchema", () => {
       program: "perfect-weeks",
       released_from: "2025-01-01",
     });
+  });
+});
+
+describe("catalogOnly", () => {
+  it("drops the filters on a viewer's own log", () => {
+    const filter = filterFromSearchParams({ modality: "yoga", status: "done", difficulty: "hard", thumb: "1" });
+    expect(catalogOnly(filter)).toEqual({ modality: "yoga" });
   });
 });

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ModalityMark } from "@/components/modality-mark";
 import { inlineFocus } from "@/components/text-link";
-import { percent } from "@/lib/format";
+import { formatCount, percent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export interface MeterRow {
@@ -57,7 +57,7 @@ export function MeterList({ rows, label, className }: { rows: MeterRow[]; label:
             </div>
             <span className="flex items-baseline justify-end gap-2.5 text-[13px] text-muted-foreground tabular-nums sm:col-start-3 sm:row-start-1">
               <span>
-                {r.done.toLocaleString()} / {r.total.toLocaleString()}
+                {formatCount(r.done)} / {formatCount(r.total)}
               </span>
               <b className="min-w-[30px] text-right font-semibold text-foreground">{percent(r.done, r.total)}</b>
             </span>

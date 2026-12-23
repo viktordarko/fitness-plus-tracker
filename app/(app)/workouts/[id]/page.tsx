@@ -12,21 +12,27 @@ import { textLink } from "@/components/text-link";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ViewerCheck } from "@/components/viewer-check";
 import { DoneLog } from "@/components/workouts/done-log";
-import { NoteEditor, RatingControls } from "@/components/workouts/workout-feedback";
-import { requireViewer } from "@/lib/auth";
+import { LocalNote, NoteEditor, RatingControls, type Note } from "@/components/workouts/workout-feedback";
+import { getViewer } from "@/lib/auth";
 import { formatDay, isoWeek } from "@/lib/dates";
 import { modalityStyle } from "@/lib/modality";
+import { catalogClient, createVisitorClient } from "@/lib/supabase/catalog";
 import { createClient } from "@/lib/supabase/server";
 import { TAG_LABELS } from "@/lib/sync/tag-labels";
 import { TAG_KINDS, type DetailSection, type TagKind } from "@/lib/sync/types";
 import { cn } from "@/lib/utils";
+import { workoutFacts } from "@/lib/workout-facts";
 
 export async function generateMetadata({ params }: PageProps<"/workouts/[id]">): Promise<Metadata> {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) return { title: "Not found" };
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("workouts").select("title, episode").eq("id", id).maybeSingle();
+  const { data, error } = await createVisitorClient()
+    .from("workouts")
+    .select("title, episode")
+    .eq("id", id)
+    .maybeSingle();
   // The page itself reports the failed query; keep the default title.
   if (error) return {};
   if (!data) return { title: "Not found" };
@@ -36,6 +42,7 @@ export async function generateMetadata({ params }: PageProps<"/workouts/[id]">):
 export default function WorkoutPage({ params }: PageProps<"/workouts/[id]">) {
   return (
     <div className="flex w-full max-w-2xl flex-col">
+      <ViewerCheck />
       <BackLink href="/workouts">Workouts</BackLink>
       <Suspense fallback={<WorkoutSkeleton />}>
         <Workout params={params} />
@@ -44,19 +51,34 @@ export default function WorkoutPage({ params }: PageProps<"/workouts/[id]">) {
   );
 }
 
+async function noteOn(workoutId: string): Promise<Note | null> {
+  const supabase = await createClient();
+  // RLS returns only the viewer's own.
+  const { data, error } = await supabase
+    .from("workout_notes")
+    .select("body, updated_at")
+    .eq("workout_id", workoutId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data && { body: data.body, updatedAt: data.updated_at };
+}
+
 async function Workout({ params }: { params: PageProps<"/workouts/[id]">["params"] }) {
   const { id } = await params;
-  const viewer = await requireViewer(`/workouts/${id}`);
+  const viewer = await getViewer();
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const supabase = await createClient();
-  const { data: w, error } = await supabase
-    .from("workouts")
-    .select(
-      "id, title, release_kind, release_date, episode, duration_min, music_genre, description, format_summary, detail_sections, dumbbell_count, prenatal, playlist_url, link_url, artwork_url, source_notes, source, source_missing_at, modalities(name, slug), people(display_name, slug, status), workout_tags(tags(kind, slug, label)), program_episodes(position, week, week_theme, programs(slug, name)), user_workouts(is_done, done_on, difficulty, thumb), workout_notes(body, updated_at)",
-    )
-    .eq("id", id)
-    .maybeSingle();
+  const supabase = await catalogClient(viewer);
+  const [{ data: w, error }, note] = await Promise.all([
+    supabase
+      .from("workouts")
+      .select(
+        "id, title, release_kind, release_date, episode, duration_min, music_genre, description, format_summary, detail_sections, dumbbell_count, prenatal, playlist_url, link_url, artwork_url, source_notes, source, source_missing_at, modalities(name, slug), people(display_name, slug, status), workout_tags(tags(kind, slug, label)), program_episodes(position, week, week_theme, programs(slug, name)), user_workouts(is_done, done_on, difficulty, thumb)",
+      )
+      .eq("id", id)
+      .maybeSingle(),
+    viewer && noteOn(id),
+  ]);
   if (error) throw new Error(error.message);
   if (!w) notFound();
 
@@ -68,9 +90,9 @@ async function Workout({ params }: { params: PageProps<"/workouts/[id]">["params
   }
   const tagRows = [...tagsByKind.entries()].sort(([a], [b]) => TAG_KINDS.indexOf(a) - TAG_KINDS.indexOf(b));
   const details = (w.detail_sections ?? []) as unknown as DetailSection[];
-  // RLS returns only the viewer's own row.
+  // Only the viewer's own row, or none (RLS).
   const state = w.user_workouts[0] ?? null;
-  const note = w.workout_notes[0] ?? null;
+  const facts = viewer ? null : workoutFacts(w);
   const week = w.release_date ? isoWeek(w.release_date) : null;
   const modalitySlug = w.modalities?.slug ?? null;
   const hasScore = w.episode !== null || Boolean(w.duration_min) || Boolean(w.music_genre);
@@ -169,6 +191,7 @@ async function Workout({ params }: { params: PageProps<"/workouts/[id]">["params
       <DoneLog
         workoutId={w.id}
         state={{ done: state?.is_done ?? false, doneOn: state?.done_on ?? null }}
+        facts={facts}
         label={w.title}
       />
 
@@ -222,16 +245,16 @@ async function Workout({ params }: { params: PageProps<"/workouts/[id]">["params
               difficulty: state?.difficulty ?? null,
               thumb: state?.thumb === 1 || state?.thumb === -1 ? state.thumb : null,
             }}
+            facts={facts}
           />
         </div>
         <div className="mt-2">
-          {/* Keyed by user: a page React kept must not show or save one person's note for another. */}
-          <NoteEditor
-            key={viewer.id}
-            workoutId={w.id}
-            viewerId={viewer.id}
-            note={note && { body: note.body, updatedAt: note.updated_at }}
-          />
+          {viewer ? (
+            // Keyed by user: a page React kept must not show or save one person's note for another.
+            <NoteEditor key={viewer.id} workoutId={w.id} viewerId={viewer.id} note={note} />
+          ) : (
+            facts && <LocalNote workoutId={w.id} facts={facts} />
+          )}
         </div>
       </Section>
 

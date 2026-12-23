@@ -14,30 +14,38 @@ import { useHeldValue } from "@/components/workouts/held-value";
 import { clearNoteDraft, noteDraftKey, readNoteDraft, writeNoteDraft } from "@/components/workouts/note-draft";
 import { SegmentedControl, SegmentedControlItem } from "@/components/workouts/segmented-control";
 import { attempt } from "@/lib/attempt";
+import { NOT_STORED, saveLocal, useLocalState, type Difficulty, type Thumb } from "@/lib/local-log";
 import { cn } from "@/lib/utils";
+import type { WorkoutFacts } from "@/lib/workout-facts";
 
-type Difficulty = "easy" | "medium" | "hard";
-
-type Thumb = -1 | 1;
-
-/** `rating` must be the object the Server Component passed (see useHeldValue). */
+/** `rating` must be the object the Server Component passed (see useHeldValue). `facts` as in useDone. */
 export function RatingControls({
   workoutId,
   rating,
+  facts,
 }: {
   workoutId: string;
   rating: { difficulty: Difficulty | null; thumb: Thumb | null };
+  facts: WorkoutFacts | null;
 }) {
-  const difficulty = useHeldValue(rating.difficulty, rating);
-  const thumb = useHeldValue(rating.thumb, rating);
+  const heldDifficulty = useHeldValue(rating.difficulty, rating);
+  const heldThumb = useHeldValue(rating.thumb, rating);
+  const local = useLocalState(workoutId);
+  const difficulty = facts ? local.difficulty : heldDifficulty.value;
+  const thumb = facts ? local.thumb : heldThumb.value;
   // The visible captions name the groups, so voice control can use them.
   const difficultyId = useId();
   const likedId = useId();
 
   async function save(
     patch: { difficulty?: Difficulty | null; thumb?: Thumb | null },
-    held: { saved: () => void; failed: () => void },
+    hold: () => { saved: () => void; failed: () => void },
   ) {
+    if (facts) {
+      if (!saveLocal(workoutId, facts, patch)) toast.error(NOT_STORED);
+      return;
+    }
+    const held = hold();
     const result = await attempt(() => setRating({ workoutId, ...patch }));
     if (result.ok) {
       held.saved();
@@ -48,14 +56,18 @@ export function RatingControls({
   }
 
   function rate(level: Difficulty) {
-    const next = difficulty.value === level ? null : level;
-    const held = difficulty.hold(next);
-    void save({ difficulty: next }, { saved: () => held.saved(next), failed: held.failed });
+    const next = difficulty === level ? null : level;
+    void save({ difficulty: next }, () => {
+      const held = heldDifficulty.hold(next);
+      return { saved: () => held.saved(next), failed: held.failed };
+    });
   }
   function like(direction: Thumb) {
-    const next = thumb.value === direction ? null : direction;
-    const held = thumb.hold(next);
-    void save({ thumb: next }, { saved: () => held.saved(next), failed: held.failed });
+    const next = thumb === direction ? null : direction;
+    void save({ thumb: next }, () => {
+      const held = heldThumb.hold(next);
+      return { saved: () => held.saved(next), failed: held.failed };
+    });
   }
 
   return (
@@ -66,7 +78,7 @@ export function RatingControls({
         </p>
         <SegmentedControl role="group" aria-labelledby={difficultyId}>
           {(["easy", "medium", "hard"] as const).map((level) => (
-            <SegmentedControlItem key={level} pressed={difficulty.value === level} onClick={() => rate(level)}>
+            <SegmentedControlItem key={level} pressed={difficulty === level} onClick={() => rate(level)}>
               {level.charAt(0).toUpperCase() + level.slice(1)}
             </SegmentedControlItem>
           ))}
@@ -81,8 +93,8 @@ export function RatingControls({
             type="button"
             size="icon"
             className="size-10 max-sm:size-11"
-            variant={thumb.value === 1 ? "default" : "outline"}
-            aria-pressed={thumb.value === 1}
+            variant={thumb === 1 ? "default" : "outline"}
+            aria-pressed={thumb === 1}
             aria-label="Thumbs up"
             onClick={() => like(1)}
           >
@@ -92,8 +104,8 @@ export function RatingControls({
             type="button"
             size="icon"
             className="size-10 max-sm:size-11"
-            variant={thumb.value === -1 ? "default" : "outline"}
-            aria-pressed={thumb.value === -1}
+            variant={thumb === -1 ? "default" : "outline"}
+            aria-pressed={thumb === -1}
             aria-label="Thumbs down"
             onClick={() => like(-1)}
           >
@@ -101,6 +113,30 @@ export function RatingControls({
           </Button>
         </div>
       </div>
+    </div>
+  );
+}
+
+const NOTE_PLACEHOLDER = "Weights used, how it felt, what to change next time…";
+
+/** The note of a signed-out visitor. */
+export function LocalNote({ workoutId, facts }: { workoutId: string; facts: WorkoutFacts }) {
+  const { note } = useLocalState(workoutId);
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor="note" className="text-sm leading-none font-semibold">
+        Note
+      </Label>
+      <Textarea
+        id="note"
+        value={note}
+        maxLength={20_000}
+        rows={4}
+        placeholder={NOTE_PLACEHOLDER}
+        onChange={(e) => {
+          if (!saveLocal(workoutId, facts, { note: e.target.value })) toast.error(NOT_STORED, { id: workoutId });
+        }}
+      />
     </div>
   );
 }
@@ -306,7 +342,7 @@ export function NoteEditor({ workoutId, viewerId, note }: { workoutId: string; v
         value={body}
         maxLength={20_000}
         rows={4}
-        placeholder="Weights used, how it felt, what to change next time…"
+        placeholder={NOTE_PLACEHOLDER}
         onChange={(e) => edit(e.target.value)}
         onBlur={() => void flush()}
       />

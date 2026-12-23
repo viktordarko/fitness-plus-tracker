@@ -3,6 +3,7 @@ import { rowTitle } from "@/components/ledger";
 import { DoneToggle } from "@/components/workouts/done-toggle";
 import { EpisodeBib } from "@/components/workouts/episode-bib";
 import { cn } from "@/lib/utils";
+import type { WorkoutFacts } from "@/lib/workout-facts";
 
 /** Shared with WorkoutRowSkeleton so both line up. */
 export const workoutRowGrid = "grid grid-cols-[minmax(0,1fr)_44px] items-center gap-3 py-[11px]";
@@ -26,6 +27,8 @@ export interface WorkoutRowProps {
   done: boolean;
   /** YYYY-MM-DD, if known. */
   doneOn: string | null;
+  /** Set for signed-out visitors, whose ticks stay in the browser. */
+  facts: WorkoutFacts | null;
   /** The toggle reads "Done: <toggleLabel>". */
   toggleLabel: string;
 }
@@ -45,6 +48,7 @@ export function WorkoutRow({
   meta = [],
   done,
   doneOn,
+  facts,
   toggleLabel,
 }: WorkoutRowProps) {
   const hasEpisode = episode !== null && episode !== undefined;
@@ -98,7 +102,13 @@ export function WorkoutRow({
           {musicGenre}
         </span>
       </Link>
-      <DoneToggle workoutId={workoutId} state={{ done, doneOn }} label={toggleLabel} className="justify-self-end" />
+      <DoneToggle
+        workoutId={workoutId}
+        state={{ done, doneOn }}
+        facts={facts}
+        label={toggleLabel}
+        className="justify-self-end"
+      />
     </li>
   );
 }

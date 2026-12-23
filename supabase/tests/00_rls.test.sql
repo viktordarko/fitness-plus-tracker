@@ -5,7 +5,7 @@ create extension if not exists pgtap with schema extensions;
 truncate public.program_episodes, public.programs, public.workout_tags, public.bulk_action_items, public.bulk_actions,
   public.user_workouts, public.workout_notes, public.comments, public.workouts, public.people, public.tag_aliases,
   public.tags, public.modalities, public.sync_runs cascade;
-select plan(41);
+select plan(47);
 
 -- Seed as the owner (bypasses RLS).
 insert into auth.users (id, email) values
@@ -28,16 +28,29 @@ select is_empty(
     where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and not c.relrowsecurity$$,
   'every table has row-level security'
 );
-select is_empty(
-  $$select c.relname, p.priv from pg_class c
+select set_eq(
+  $$select c.relname || ' ' || p.priv from pg_class c
     cross join unnest(array['select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger']) as p(priv)
     where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and has_table_privilege('anon', c.oid, p.priv)$$,
-  'anon has no privilege on any table'
+  array['modalities select', 'people select', 'tags select', 'workouts select', 'workout_tags select',
+    'programs select', 'program_episodes select'],
+  'anon can read the catalog tables, nothing else'
 );
-select is_empty(
-  $$select p.oid::regprocedure from pg_proc p
+select set_eq(
+  $$select c.relname || '.' || a.attname from pg_attribute a join pg_class c on c.oid = a.attrelid
+    where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and a.attnum > 0 and not a.attisdropped
+      and not has_table_privilege('anon', c.oid, 'select')
+      and has_column_privilege('anon', c.oid, a.attnum, 'select, insert, update, references')$$,
+  array['user_workouts.user_id', 'user_workouts.workout_id', 'user_workouts.is_done', 'user_workouts.done_on',
+    'user_workouts.difficulty', 'user_workouts.thumb', 'workout_notes.user_id', 'workout_notes.workout_id'],
+  'anon has the personal columns the read functions join, never a note''s text'
+);
+select set_eq(
+  $$select p.proname::text from pg_proc p
     where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')$$,
-  'anon can run no function'
+  array['filter_workouts', 'search_workouts', 'count_workouts', 'filter_options', 'stats_completion', 'stats_missing',
+    'stats_release_weeks', 'stats_summary'],
+  'anon can run the read functions only'
 );
 select is_empty(
   $$select c.relname, p.priv from pg_class c
@@ -67,17 +80,31 @@ select set_eq(
   'users can run everything except trigger functions, the health check and the sync'
 );
 
--- Anonymous
+-- Anonymous, with someone's tick and note there to be seen
+insert into public.user_workouts (user_id, workout_id, is_done)
+values ('00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-000000000003', true);
+insert into public.workout_notes (user_id, workout_id, body)
+values ('00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-000000000003', 'secret');
 set local role anon;
-select throws_ok($$select 1 from public.workouts$$, '42501', null, 'anon cannot read the catalog');
-select throws_ok($$select 1 from public.user_workouts$$, '42501', null, 'anon cannot read tracking rows');
-select throws_ok($$select 1 from public.workout_notes$$, '42501', null, 'anon cannot read notes');
-select throws_ok($$select public.search_workouts()$$, '42501', null, 'anon cannot search');
+select is((select count(*) from public.workouts), 3::bigint, 'anon reads the catalog');
+select is(
+  (select count(*) from public.search_workouts() s where not s.is_done and not s.has_note),
+  3::bigint, 'anon searches it, with nothing done or noted'
+);
+select is((select (public.stats_summary() ->> 'done')::integer), 0, 'anon stats have nothing done');
+select is((select count(*) from public.user_workouts), 0::bigint, 'anon sees no tracking rows');
+select is((select count(workout_id) from public.workout_notes), 0::bigint, 'anon sees no notes');
+select throws_ok($$select body from public.workout_notes$$, '42501', null, 'anon cannot ask for a note''s text');
+select throws_ok($$select 1 from public.profiles$$, '42501', null, 'anon cannot read profiles');
+select throws_ok($$select 1 from public.workout_source_raw$$, '42501', null, 'anon cannot read the raw source rows');
+select throws_ok($$update public.workouts set title = 'hacked'$$, '42501', null, 'anon cannot edit the catalog');
 select throws_ok(
   $$select public.set_workout_done('00000000-0000-0000-0000-000000000001', true)$$,
   '42501', null, 'anon cannot track'
 );
 reset role;
+delete from public.user_workouts;
+delete from public.workout_notes;
 
 -- User A
 set local role authenticated;

@@ -1,5 +1,7 @@
+import { revalidateTag } from "next/cache";
 import { isCronRequest } from "@/lib/cron";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { CATALOG_TAG } from "@/lib/supabase/catalog";
 import { runSync, SyncLockedError } from "@/lib/sync/run";
 import { HttpSourceFetcher } from "@/lib/sync/source";
 
@@ -10,6 +12,7 @@ export async function GET(request: Request) {
   if (!isCronRequest(request)) return new Response("Unauthorized", { status: 401 });
   try {
     const result = await runSync(createAdminClient(), new HttpSourceFetcher(), { trigger: "cron", mode: "apply" });
+    revalidateTag(CATALOG_TAG, "max");
     return Response.json(
       { runId: result.runId, status: result.status, counts: result.counts, guard: result.guard, error: result.error },
       { status: result.status === "failed" ? 500 : 200 },

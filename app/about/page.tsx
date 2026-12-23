@@ -16,7 +16,7 @@ export default function AboutPage() {
         <h1 className="font-display text-[34px] leading-none">About</h1>
         <p className="text-base leading-[1.55] text-pretty">
           A personal tracker for Apple Fitness+: mark what you&apos;ve done, keep private notes, rate workouts and see
-          which episodes or release weeks you&apos;re missing.
+          which episodes or release weeks you&apos;re missing. Without an account, all of that stays in your browser.
         </p>
       </div>
       <section className="flex flex-col gap-3">
@@ -24,7 +24,7 @@ export default function AboutPage() {
         <p className="text-base leading-[1.55] text-pretty">
           The workout catalog is built from the community-maintained Fitness+ databases shared on Reddit, kept up to
           date by their maintainer by hand every week. Thank you for that work. This app syncs from them at most once a
-          week (plus manual refreshes), cleans the data up, and never republishes the raw dataset.
+          week (plus manual refreshes), cleans the data up, and never republishes the exports.
         </p>
         <ul className="flex flex-col divide-y border-y text-[14.5px]">
           {Object.values(SEATABLE_SOURCES).map((s) => (

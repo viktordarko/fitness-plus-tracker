@@ -42,7 +42,8 @@ as $$
   order by count(*) desc, b.bucket;
 $$;
 
--- Missing episodes per modality and person, as ranges ("101–103, 150").
+-- Missing episodes per modality and person, as ranges ("101–103, 150"). repeated_episodes: numbers that several missing
+-- workouts share, once for each workout after the first.
 create or replace function public.stats_missing(p jsonb default '{}')
 returns table (
   modality text,
@@ -54,7 +55,8 @@ returns table (
   missing integer,
   missing_ranges text,
   oldest_missing date,
-  newest_missing date
+  newest_missing date,
+  repeated_episodes integer[]
 )
 language sql
 stable
@@ -71,6 +73,14 @@ as $$
       d.episode - dense_rank() over (partition by d.modality_id, d.person_id order by d.episode) as grp
     from d
     where not d.is_done and d.episode is not null
+  ),
+  repeated as (
+    select n.modality_id, n.person_id, array_agg(n.episode order by n.episode) as episodes
+    from (
+      select miss.*, row_number() over (partition by miss.modality_id, miss.person_id, miss.episode) as nth from miss
+    ) n
+    where n.nth > 1
+    group by n.modality_id, n.person_id
   ),
   ranges as (
     select miss.modality_id, miss.person_id, min(miss.episode) as lo, max(miss.episode) as hi
@@ -93,11 +103,12 @@ as $$
     group by d.modality_id, d.person_id
   )
   select m.name, m.slug, pe.display_name, pe.slug, t.total, t.done, t.total - t.done,
-    rt.txt, t.oldest_missing, t.newest_missing
+    rt.txt, t.oldest_missing, t.newest_missing, re.episodes
   from totals t
   join public.modalities m on m.id = t.modality_id
   left join public.people pe on pe.id = t.person_id
   left join range_text rt on rt.modality_id is not distinct from t.modality_id and rt.person_id is not distinct from t.person_id
+  left join repeated re on re.modality_id is not distinct from t.modality_id and re.person_id is not distinct from t.person_id
   order by m.sort, m.name, pe.display_name nulls last;
 $$;
 

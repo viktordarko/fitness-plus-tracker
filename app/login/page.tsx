@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
+import { textLink } from "@/components/text-link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Wordmark } from "@/components/wordmark";
 import { safeNext } from "@/lib/safe-next";
+import { cn } from "@/lib/utils";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -30,6 +33,12 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           </Suspense>
         </CardContent>
       </Card>
+      <p className="text-sm text-muted-foreground">
+        No account?{" "}
+        <Link href="/workouts" className={cn(textLink, "max-sm:tap-target")}>
+          Look around without one
+        </Link>
+      </p>
     </main>
   );
 }

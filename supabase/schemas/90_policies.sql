@@ -1,4 +1,4 @@
--- Row Level Security. Catalog: signed-in users read, admins write. Personal data: owner only, admins included.
+-- Row Level Security. Catalog: everyone reads, admins write. Personal data: owner only, admins included.
 -- The sync uses the service role, which bypasses RLS.
 
 alter table public.profiles enable row level security;
@@ -30,17 +30,17 @@ create policy "profiles: update own" on public.profiles
   with check (id = (select auth.uid()));
 
 -- catalog tables
-create policy "modalities: read" on public.modalities for select to authenticated using (true);
+create policy "modalities: read" on public.modalities for select to anon, authenticated using (true);
 create policy "modalities: admin insert" on public.modalities for insert to authenticated with check ((select public.is_admin()));
 create policy "modalities: admin update" on public.modalities for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 create policy "modalities: admin delete" on public.modalities for delete to authenticated using ((select public.is_admin()));
 
-create policy "people: read" on public.people for select to authenticated using (true);
+create policy "people: read" on public.people for select to anon, authenticated using (true);
 create policy "people: admin insert" on public.people for insert to authenticated with check ((select public.is_admin()));
 create policy "people: admin update" on public.people for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 create policy "people: admin delete" on public.people for delete to authenticated using ((select public.is_admin()));
 
-create policy "tags: read" on public.tags for select to authenticated using (true);
+create policy "tags: read" on public.tags for select to anon, authenticated using (true);
 create policy "tags: admin insert" on public.tags for insert to authenticated with check ((select public.is_admin()));
 create policy "tags: admin update" on public.tags for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 create policy "tags: admin delete" on public.tags for delete to authenticated using ((select public.is_admin()));
@@ -50,22 +50,22 @@ create policy "tag_aliases: admin insert" on public.tag_aliases for insert to au
 create policy "tag_aliases: admin update" on public.tag_aliases for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 create policy "tag_aliases: admin delete" on public.tag_aliases for delete to authenticated using ((select public.is_admin()));
 
-create policy "workouts: read" on public.workouts for select to authenticated using (true);
+create policy "workouts: read" on public.workouts for select to anon, authenticated using (true);
 create policy "workouts: admin insert" on public.workouts for insert to authenticated with check ((select public.is_admin()));
 create policy "workouts: admin update" on public.workouts for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 create policy "workouts: admin delete" on public.workouts for delete to authenticated using ((select public.is_admin()));
 
-create policy "workout_tags: read" on public.workout_tags for select to authenticated using (true);
+create policy "workout_tags: read" on public.workout_tags for select to anon, authenticated using (true);
 create policy "workout_tags: admin insert" on public.workout_tags for insert to authenticated with check ((select public.is_admin()));
 create policy "workout_tags: admin update" on public.workout_tags for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 create policy "workout_tags: admin delete" on public.workout_tags for delete to authenticated using ((select public.is_admin()));
 
-create policy "programs: read" on public.programs for select to authenticated using (true);
+create policy "programs: read" on public.programs for select to anon, authenticated using (true);
 create policy "programs: admin insert" on public.programs for insert to authenticated with check ((select public.is_admin()));
 create policy "programs: admin update" on public.programs for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 create policy "programs: admin delete" on public.programs for delete to authenticated using ((select public.is_admin()));
 
-create policy "program_episodes: read" on public.program_episodes for select to authenticated using (true);
+create policy "program_episodes: read" on public.program_episodes for select to anon, authenticated using (true);
 create policy "program_episodes: admin insert" on public.program_episodes for insert to authenticated with check ((select public.is_admin()));
 create policy "program_episodes: admin update" on public.program_episodes for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 create policy "program_episodes: admin delete" on public.program_episodes for delete to authenticated using ((select public.is_admin()));
@@ -130,6 +130,14 @@ grant execute on function
   public.stats_idle_periods(jsonb, integer), public.stats_summary(date)
 to authenticated, service_role;
 
+-- What signed-out pages read.
+grant execute on function
+  public.filter_workouts(jsonb), public.search_workouts(jsonb, date, uuid, integer), public.count_workouts(jsonb),
+  public.filter_options(),
+  public.stats_completion(text, jsonb), public.stats_missing(jsonb), public.stats_release_weeks(date, date, jsonb),
+  public.stats_summary(date)
+to anon;
+
 revoke execute on function public.sync_apply_workouts(bigint, jsonb) from public, anon, authenticated;
 grant execute on function public.sync_apply_workouts(bigint, jsonb) to service_role;
 revoke execute on function public.sync_apply_programs(bigint, jsonb) from public, anon, authenticated;
@@ -179,3 +187,11 @@ grant select, insert, update, delete on table
 to authenticated;
 -- Not the whole row: nobody may change their own role.
 grant update (display_name) on table public.profiles to authenticated;
+
+grant select on table
+  public.modalities, public.people, public.tags, public.workouts, public.workout_tags, public.programs,
+  public.program_episodes
+to anon;
+-- The read functions join these. No policy covers anon, so it gets no rows; note bodies aren't even granted.
+grant select (user_id, workout_id, is_done, done_on, difficulty, thumb) on table public.user_workouts to anon;
+grant select (user_id, workout_id) on table public.workout_notes to anon;

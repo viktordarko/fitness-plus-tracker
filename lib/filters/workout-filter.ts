@@ -36,6 +36,12 @@ export const workoutFilterSchema = z.object({
 
 export type WorkoutFilter = z.infer<typeof workoutFilterSchema>;
 
+/** Without what only an account can answer: a visitor's log never reaches the database. */
+export function catalogOnly(filter: WorkoutFilter): WorkoutFilter {
+  const { status: _status, difficulty: _difficulty, thumb: _thumb, ...catalog } = filter;
+  return catalog;
+}
+
 type SearchParams = Record<string, string | string[] | undefined>;
 
 const list = (value: string | string[] | undefined) => [

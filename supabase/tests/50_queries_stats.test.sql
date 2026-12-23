@@ -5,7 +5,7 @@ create extension if not exists pgtap with schema extensions;
 truncate public.program_episodes, public.programs, public.workout_tags, public.bulk_action_items, public.bulk_actions,
   public.user_workouts, public.workout_notes, public.comments, public.workouts, public.people, public.tag_aliases,
   public.tags, public.modalities, public.sync_runs cascade;
-select plan(47);
+select plan(49);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'a@example.test'),
@@ -188,6 +188,21 @@ select results_eq(
 select is(
   (select missing_ranges from public.stats_missing('{"modality": "strength", "ep_to": 3}')), '3', 'a single episode is not a range'
 );
+select is(
+  (select repeated_episodes from public.stats_missing('{"modality": "strength"}')), null, 'no two missing workouts share a number'
+);
+reset role;
+insert into public.workouts (modality_id, person_id, episode, release_date, title, source)
+select modality_id, person_id, episode, release_date, 'Twin ' || episode, 'manual' from public.workouts
+where episode in (4, 5) and person_id = (select id from public.people where slug = 'kyle') and release_kind = 'weekly';
+set local role authenticated;
+select results_eq(
+  $$select missing, missing_ranges, repeated_episodes from public.stats_missing('{"modality": "strength"}')$$,
+  $$values (7, '3–5, 7–8', array[4, 5])$$, 'numbers that two missing workouts share'
+);
+reset role;
+delete from public.workouts where title like 'Twin %';
+set local role authenticated;
 
 -- Release weeks and idle stretches (weeks 1, 2 and 6 of 8 are done)
 select results_eq(

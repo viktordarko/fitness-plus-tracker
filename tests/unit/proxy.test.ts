@@ -30,13 +30,28 @@ afterEach(() => {
 });
 
 describe("proxy", () => {
-  it("sends signed-out visitors to the sign-in page and back", async () => {
-    const response = await visit("/workouts?modality=yoga");
-    expect(response.headers.get("location")).toBe("https://app.test/login?next=%2Fworkouts%3Fmodality%3Dyoga");
+  it.each(["/admin", "/admin/sync", "/workouts/bulk"])("sends signed-out visitors of %s to sign-in", async (path) => {
+    const response = await visit(`${path}?modality=yoga`);
+    const next = encodeURIComponent(`${path}?modality=yoga`);
+    expect(response.headers.get("location")).toBe(`https://app.test/login?next=${next}`);
   });
 
-  it("lets public pages through", async () => {
-    expect((await visit("/about")).headers.get("location")).toBeNull();
+  it.each(["/", "/about", "/workouts", "/workouts/1", "/programs", "/stats", "/activity"])(
+    "opens %s to signed-out visitors",
+    async (path) => {
+      expect((await visit(path)).headers.get("location")).toBeNull();
+    },
+  );
+
+  it("doesn't take a sign-in that was started and left for a session", async () => {
+    const response = await visit("/workouts", "sb-abc-auth-token-code-verifier=base64-x");
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("lets a browser with an unreadable session cookie past the sign-in page", async () => {
+    const response = await visit("/login", "sb-old-auth-token=junk; sb-old-auth-token.1=junk; tz=UTC");
+    const cleared = response.headers.getSetCookie().map((c) => c.split(";")[0]);
+    expect(cleared).toEqual(["sb-old-auth-token=", "sb-old-auth-token.1="]);
   });
 
   it("signs out a member whose refresh token is refused", async () => {
@@ -46,6 +61,7 @@ describe("proxy", () => {
     const response = await visit("/stats", expiredSession());
     expect(response.headers.get("location")).toBe("https://app.test/login?next=%2Fstats");
     expect(response.headers.get("set-cookie")).toMatch(/sb-abc-auth-token=;/);
+    expect((await visit("/about", expiredSession())).headers.get("location")).toBeNull();
   });
 
   it.each([

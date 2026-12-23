@@ -7,18 +7,20 @@ import { ModalityMark } from "@/components/modality-mark";
 import { StatFigure, StatLedger } from "@/components/stat-figure";
 import { ProgressBar } from "@/components/stats/progress-bar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ViewerCheck } from "@/components/viewer-check";
+import { LocalDoneCount, LocalProgressBar } from "@/components/workouts/local-progress";
 import { WeekSection } from "@/components/workouts/week-header";
 import { WorkoutRow } from "@/components/workouts/workout-row";
 import { WorkoutRowSkeleton } from "@/components/workouts/workout-row-skeleton";
-import { requireViewer } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { getViewer } from "@/lib/auth";
+import { catalogClient, createVisitorClient } from "@/lib/supabase/catalog";
 import { titleMentions, titleStartsWith } from "@/lib/title-match";
+import { workoutFacts } from "@/lib/workout-facts";
 
 export async function generateMetadata({ params }: PageProps<"/programs/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return { title: "Not found" };
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("programs").select("name").eq("slug", slug).maybeSingle();
+  const { data, error } = await createVisitorClient().from("programs").select("name").eq("slug", slug).maybeSingle();
   // The page itself reports the failed query; keep the default title.
   if (error) return {};
   return { title: data?.name ?? "Not found" };
@@ -27,6 +29,7 @@ export async function generateMetadata({ params }: PageProps<"/programs/[slug]">
 export default function ProgramPage({ params }: PageProps<"/programs/[slug]">) {
   return (
     <article className="flex flex-col">
+      <ViewerCheck />
       <BackLink href="/programs">Programs</BackLink>
       <Suspense fallback={<ProgramSkeleton />}>
         <Program params={params} />
@@ -48,14 +51,14 @@ function ProgramSkeleton() {
 
 async function Program({ params }: { params: PageProps<"/programs/[slug]">["params"] }) {
   const { slug } = await params;
-  await requireViewer(`/programs/${slug}`);
+  const viewer = await getViewer();
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) notFound();
 
-  const supabase = await createClient();
+  const supabase = await catalogClient(viewer);
   const { data: program, error } = await supabase
     .from("programs")
     .select(
-      "name, description, modalities(name, slug), program_episodes(position, week, week_theme, workouts(id, title, episode, duration_min, artwork_url, music_genre, modalities(name, slug), people(display_name), user_workouts(is_done, done_on)))",
+      "name, description, modalities(name, slug), program_episodes(position, week, week_theme, workouts(id, title, episode, duration_min, artwork_url, music_genre, release_kind, release_date, modalities(name, slug), people(display_name, slug), user_workouts(is_done, done_on)))",
     )
     .eq("slug", slug)
     .maybeSingle();
@@ -72,6 +75,7 @@ async function Program({ params }: { params: PageProps<"/programs/[slug]">["para
   }
   const isDone = (e: (typeof episodes)[number]) => Boolean(e.workouts?.user_workouts.some((u) => u.is_done));
   const done = episodes.filter(isDone).length;
+  const ids = episodes.flatMap((e) => (e.workouts ? [e.workouts.id] : []));
   const weekCount = new Set(episodes.map((e) => e.week).filter((w) => w !== null)).size;
 
   return (
@@ -105,9 +109,15 @@ async function Program({ params }: { params: PageProps<"/programs/[slug]">["para
               dl
               size="md"
               label="Done"
-              value={done}
+              value={viewer ? done : <LocalDoneCount ids={ids} />}
               unit={`of ${episodes.length}`}
-              caption={<ProgressBar value={done} max={episodes.length} className="mt-2 w-[120px]" />}
+              caption={
+                viewer ? (
+                  <ProgressBar value={done} max={episodes.length} className="mt-2 w-[120px]" />
+                ) : (
+                  <LocalProgressBar ids={ids} className="mt-2 w-[120px]" />
+                )
+              }
             />
             {weekCount > 0 && <StatFigure dl size="md" label="Weeks" value={weekCount} />}
           </StatLedger>
@@ -132,7 +142,11 @@ async function Program({ params }: { params: PageProps<"/programs/[slug]">["para
                 title={group.week ? `Week ${group.week}` : "Episodes"}
                 detail={group.week ? group.theme : null}
                 separator=": "
-                aside={`${weekDone} of ${rows.length} done`}
+                aside={
+                  <>
+                    {viewer ? weekDone : <LocalDoneCount ids={rows.map((e) => e.workouts.id)} />} of {rows.length} done
+                  </>
+                }
               >
                 {rows.map((e) => {
                   const w = e.workouts;
@@ -154,6 +168,7 @@ async function Program({ params }: { params: PageProps<"/programs/[slug]">["para
                       ]}
                       done={isDone(e)}
                       doneOn={w.user_workouts[0]?.done_on ?? null}
+                      facts={viewer ? null : workoutFacts(w)}
                       toggleLabel={w.title}
                     />
                   );

@@ -26,7 +26,8 @@ paths:
 - Seed inside the test as the owner (truncate first, as `00_rls.test.sql` does) with fixed UUIDs and
   `@example.test` emails. Impersonate with `set local role authenticated;` plus
   `set local request.jwt.claims to '{"sub":"<uuid>","role":"authenticated"}';`, and `reset role;` after.
-- Cover both sides of every policy: the allowed caller succeeds, other users, `anon` and non-admins fail.
+- Cover both sides of every policy: the allowed caller succeeds; other users, non-admins and `anon` fail or get no rows.
+  `anon` may read the catalog and run the read functions, nothing else.
 
 ## End-to-end
 

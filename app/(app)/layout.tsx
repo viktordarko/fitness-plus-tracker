@@ -6,20 +6,38 @@ import { headerLinkClass } from "@/components/nav-items";
 import { TimeZoneCookie } from "@/components/time-zone-cookie";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LayoutViewer } from "@/components/viewer-sync";
 import { Wordmark } from "@/components/wordmark";
 import { getViewer, type Viewer } from "@/lib/auth";
 import { signOut } from "../login/actions";
 
-async function ViewerMenu() {
-  let viewer: Viewer | null | "unknown";
+/** "unknown" when Auth can't be reached: the page shows the error screen, and throwing here would take the header too. */
+async function layoutViewer(): Promise<Viewer | null | "unknown"> {
   try {
-    viewer = await getViewer();
+    return await getViewer();
   } catch (error) {
     unstable_rethrow(error);
-    // Auth can't be reached. The page shows the error screen; throwing here would take the header down too.
     console.error(error);
-    viewer = "unknown";
+    return "unknown";
   }
+}
+
+async function VisitorNotice() {
+  const viewer = await layoutViewer();
+  if (viewer) return <LayoutViewer id={viewer === "unknown" ? viewer : viewer.id} />;
+  return (
+    <>
+      <LayoutViewer id={null} />
+      <p className="rounded-lg border bg-card px-3 py-2 text-[13.5px] leading-snug text-muted-foreground">
+        <b className="font-semibold text-foreground">You&apos;re not signed in.</b> What you tick, rate or write stays
+        in this browser only, and is lost when its data is cleared.
+      </p>
+    </>
+  );
+}
+
+async function ViewerMenu() {
+  const viewer = await layoutViewer();
   if (!viewer) {
     return (
       <ButtonLink href="/login" size="sm" variant="outline" className="max-sm:h-11">
@@ -59,6 +77,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       </header>
       <div aria-hidden className="sticky top-[calc(var(--app-header-h)-1px+env(safe-area-inset-top))] z-20 border-t" />
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 pt-5 page-gutter-x pb-[calc(env(safe-area-inset-bottom)+var(--app-tabbar-h)+1.75rem)] sm:pt-8 sm:pb-12">
+        <Suspense>
+          <VisitorNotice />
+        </Suspense>
         {children}
       </main>
       <MobileTabs />

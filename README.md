@@ -2,13 +2,27 @@
 
 Work through the Apple Fitness+ catalog: tick off workouts, rate them, keep notes, and see which episodes and release weeks you're missing.
 
-Accounts are by invitation, and each person sees only their own log. Admins can edit the catalog and run the sync.
+<p>
+  <img src="docs/workouts.png" width="49%" alt="The workout list, newest release week first, with a done toggle on each row">
+  <img src="docs/stats.png" width="49%" alt="Stats: totals, and completion bars per modality">
+</p>
+
+Anyone can look around. An account (by invitation) stores your log in the database and adds bulk changes:
+
+|                            | Signed out           | Signed in                  |
+| -------------------------- | -------------------- | -------------------------- |
+| Catalog, search, programs  | Yes                  | Yes                        |
+| Ticks, ratings, notes      | In this browser only | In Postgres, on any device |
+| Stats                      | From this browser    | Yes, by tag too            |
+| Bulk check-off with undo   | No                   | Yes                        |
+| Edit the catalog, run sync | No                   | Admins                     |
 
 ## How it works
 
 - **Catalog sync.** A weekly job downloads two community-maintained SeaTable bases, plans the changes and applies them. A guard stops the run for review when the source looks broken: a missing table, a field gone blank, many workouts vanishing at once. Admin edits are stored as overrides, so they survive every sync.
-- **Access.** Only the server talks to Supabase, and row level security keeps each person to their own log. pgTAP tests check the policies and grants.
+- **Access.** Only the server talks to Supabase, and row level security decides what each role sees: visitors read the catalog, users their own log. pgTAP tests check the policies and grants.
 - **Bulk check-off.** Mark a series at once ("Strength with Kyle, episodes 100–300") after a preview. Undo works back from the latest change and keeps workouts you changed since.
+- **Free-tier friendly.** Signed-out reads are cached for an hour and crawlers are kept out of the catalog, so public traffic barely reaches the database.
 
 Built with Next.js 16 (App Router, Cache Components, React Compiler), React 19, TypeScript, Tailwind CSS 4, shadcn/ui on Base UI, and Supabase (Postgres, email-code sign-in). Hosted on Vercel, tested with Vitest and pgTAP.
 
@@ -59,7 +73,7 @@ The free tiers of Supabase and Vercel are enough.
 2. **Email.** Set up custom SMTP in the Supabase dashboard (the built-in sender only reaches your own team), then paste `supabase/templates/magic_link.html` into the Magic Link template and set the OTP length to 6.
 3. **Accounts.** Turn off new sign-ups, set the Site URL to the Vercel domain, and add users by hand with auto-confirm. Make the first admin with the SQL above.
 4. **App.** Import the repo in Vercel and set the variables from `.env.example`. `vercel.json` adds two crons: the weekly sync, and a daily query that keeps the free database from being paused.
-5. **Catalog.** Put the production URL and secret key in `.env.hosted` (gitignored), then run `pnpm sync --apply --env .env.hosted --allow-remote`.
+5. **Catalog.** Put the production URL and secret key in `.env.hosted` (gitignored), then run `pnpm sync --apply --env .env.hosted --allow-remote`. Signed-out pages show it within the hour.
 
 Later releases: push new migrations before the code that needs them.
 

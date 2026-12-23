@@ -1,3 +1,8 @@
+const counts = new Intl.NumberFormat("en-GB");
+
+/** "9,115", in a fixed locale so that server and browser agree. */
+export const formatCount = (n: number) => counts.format(n);
+
 export function addDays(iso: string, days: number): string {
   const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);

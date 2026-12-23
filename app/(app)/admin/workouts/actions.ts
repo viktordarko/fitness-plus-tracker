@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { updateTag } from "next/cache";
 import { z } from "zod";
 import { adminClient, dbFailure } from "@/lib/admin/action";
 import {
@@ -11,6 +11,7 @@ import {
   withAppleIdFromLink,
 } from "@/lib/admin/workout-form";
 import type { Json } from "@/lib/database.types";
+import { CATALOG_TAG } from "@/lib/supabase/catalog";
 import { loadAliases, loadRefMaps } from "@/lib/sync/apply";
 import { slugify } from "@/lib/sync/normalize";
 import { createTagResolver } from "@/lib/sync/parse";
@@ -145,6 +146,6 @@ export async function saveWorkout(input: SaveWorkoutInput): Promise<SaveWorkoutR
       return { ok: false, error: "Another workout already has this Apple id." };
     return dbFailure(error, ERRORS);
   }
-  refresh();
+  updateTag(CATALOG_TAG);
   return { ok: true, id: savedId };
 }

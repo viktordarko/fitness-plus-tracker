@@ -940,6 +940,7 @@ export type Database = {
           oldest_missing: string;
           person: string;
           person_slug: string;
+          repeated_episodes: number[];
           total: number;
         }[];
       };
