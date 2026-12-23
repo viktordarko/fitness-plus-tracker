@@ -4,6 +4,7 @@ import {
   COLUMN_MAP,
   DEFAULT_PROGRAM_MODALITY,
   DEFAULT_TAG_ALIASES,
+  DELETED_OPTIONS,
   isIgnoredColumn,
   NON_PERSON_VALUES,
   PROGRAM_COLUMN_MAP,
@@ -167,6 +168,7 @@ function cellValue(row: SeaTableRow, col: ResolvedColumn, ctx: RowContext): unkn
 function optionName(id: string, row: SeaTableRow, col: ResolvedColumn, ctx: RowContext): string | null {
   const name = col.options.get(id);
   if (name !== undefined) return name;
+  if (DELETED_OPTIONS.has(`${ctx.table.name}|${col.column.name}|${id}`)) return null;
   ctx.collector.warn({
     code: "invalid_value",
     table: ctx.table.name,
@@ -466,14 +468,14 @@ export function parseWeeklyBase(content: SeaTableContent, resolver: TagResolver 
 
   for (const table of content.tables) {
     if (SKIPPED_WEEKLY_TABLES.has(table.name)) {
-      const meaningful = table.rows.filter((r) =>
-        Object.keys(r).some((k) => !k.startsWith("_") && r[k] !== null && r[k] !== ""),
-      );
-      if (table.name === "Gym Strength" && meaningful.length > 1) {
+      // Only episodes would make it a workout table.
+      const episode = table.name === "Gym Strength" && table.columns.find((c) => c.name === "Ep");
+      const episodes = episode ? table.rows.filter((r) => parseEpisode(r[episode.key]) !== null).length : 0;
+      if (episodes > 0) {
         collector.warn({
           code: "skipped_table_has_rows",
           table: table.name,
-          message: `"${table.name}" now has ${meaningful.length} rows but is not imported yet`,
+          message: `"${table.name}" now lists ${episodes} episodes but is not imported yet`,
         });
       }
       continue;

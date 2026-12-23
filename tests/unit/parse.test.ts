@@ -93,6 +93,34 @@ describe("programs fixture", () => {
   });
 });
 
+describe("known oddities in the source", () => {
+  const warningsOf = (...tables: SeaTableContent["tables"]) => parseWeeklyBase({ tables }).warnings;
+
+  it("reports Gym Strength only once it lists episodes", () => {
+    const exercise = select("ex", "Exercise Name", "single-select", ["Pushup", "High Pull"]);
+    const rows = [
+      { _id: "g1", ex: optionId(exercise, "Pushup") },
+      { _id: "g2", ex: optionId(exercise, "High Pull"), ep: 1 },
+    ];
+    expect(warningsOf(table("Gym Strength", [exercise], rows))).toEqual([]);
+    const withEpisodes = [exercise, { key: "ep", name: "Ep", type: "number" }];
+    expect(warningsOf(table("Gym Strength", withEpisodes, rows))).toMatchObject([{ code: "skipped_table_has_rows" }]);
+  });
+
+  it("is quiet about the options known to be deleted, and reports any other", () => {
+    const poses = select("po", "Notable Poses", "multiple-select", ["Wheel"]);
+    const row = { _id: "y1", da: "2021-01-11", ep: 18, po: ["71892", "555", optionId(poses, "Wheel")] };
+    const columns: SeaTableColumn[] = [
+      { key: "da", name: "Date", type: "date" },
+      { key: "ep", name: "Ep", type: "number" },
+      poses,
+    ];
+    const { workouts, warnings } = parseWeeklyBase({ tables: [table("Yoga", columns, [row])] });
+    expect(workouts[0]?.fields.tags.notable_pose).toEqual(["wheel"]);
+    expect(warnings.map((w) => w.message)).toEqual(['Ignored option id "555": the column no longer has that option']);
+  });
+});
+
 describe("synthetic edge cases", () => {
   const trainer = select("tr", "Trainer", "single-select", ["Kyle", "Season Highlights"]);
   const duration = select("du", "Duration", "single-select", ["30 min", "10 min"]);

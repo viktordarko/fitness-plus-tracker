@@ -26,6 +26,7 @@ const ROOT = resolve(import.meta.dirname, "..");
 const DATA_DIR = join(ROOT, ".data", "seatable");
 const FIXTURE_DIR = join(ROOT, "tests", "fixtures", "seatable");
 const BASES = Object.keys(SEATABLE_SOURCES) as SourceBase[];
+const MAX_WARNINGS = 25;
 const exportPath = (base: SourceBase) => join(DATA_DIR, `${base}.dtable`);
 
 const { values } = parseArgs({
@@ -166,11 +167,12 @@ async function sync(mode: "preview" | "apply") {
   console.table(result.counts);
   if (result.guard.tripped) console.log(`Guard tripped:\n  - ${result.guard.reasons.join("\n  - ")}`);
   console.log(`Warnings: ${result.warnings.total}`, result.warnings.byCode);
-  for (const w of result.warnings.items.filter((w) => w.code !== "skipped_row").slice(0, 25)) {
+  for (const w of result.warnings.items.slice(0, MAX_WARNINGS)) {
     console.log(
       `  [${w.code}] ${w.table}${w.column ? ` / ${w.column}` : ""}${w.rowId ? ` #${w.rowId}` : ""}: ${w.message}`,
     );
   }
+  if (result.warnings.total > MAX_WARNINGS) console.log(`  … and ${result.warnings.total - MAX_WARNINGS} more`);
   if (result.diffSample.overrideConflicts.length) {
     console.log("Overridden fields whose source value changed:", result.diffSample.overrideConflicts.slice(0, 10));
   }

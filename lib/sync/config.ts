@@ -181,7 +181,10 @@ export const WEEKLY_TABLES: Record<string, ModalityConfig> = {
   },
 };
 
-/** Deliberately not imported: not workouts, stale, or placeholders. */
+/**
+ * Deliberately not imported: not workouts, stale, or placeholders. Gym Strength is Fitness+'s generator of personal
+ * plans: its table lists the exercises, and there are no episodes to track.
+ */
 export const SKIPPED_WEEKLY_TABLES = new Set([
   "FAQ",
   "Trainer Tips",
@@ -189,6 +192,9 @@ export const SKIPPED_WEEKLY_TABLES = new Set([
   "Missing Workouts",
   "Gym Strength",
 ]);
+
+/** `table|column|option id`: options deleted in the source while rows still use them. Their names are gone for good. */
+export const DELETED_OPTIONS = new Set(["Yoga|Notable Poses|129890", "Yoga|Notable Poses|71892"]);
 
 /** Modality slug by table name (each table is one program), for programs that aren't Strength. */
 export const PROGRAM_MODALITY: Record<string, string> = {};
