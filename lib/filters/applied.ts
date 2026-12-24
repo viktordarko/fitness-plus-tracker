@@ -3,10 +3,9 @@
 import { formatDateRange, formatDay } from "@/lib/dates";
 import { formatEpisodeList } from "@/lib/filters/episodes";
 import type { WorkoutFilter } from "@/lib/filters/workout-filter";
+import type { SearchParams } from "@/lib/search-params";
 import { TAG_LABELS } from "@/lib/sync/tag-labels";
 import { TAG_KINDS, type TagKind } from "@/lib/sync/types";
-
-type SearchParams = Record<string, string | string[] | undefined>;
 
 const day = (iso: string, year = true) => formatDay(iso, { weekday: false, year });
 

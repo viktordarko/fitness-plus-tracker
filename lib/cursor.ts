@@ -41,15 +41,9 @@ export function isRejectedCursor(error: { code?: string } | null | undefined, cu
   return cursor !== null && error?.code !== undefined && INVALID_INPUT_CODES.has(error.code);
 }
 
-export function nextPageParams(
-  params: Record<string, string | string[] | undefined>,
-  cursor: WorkoutCursor,
-): URLSearchParams {
-  const next = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (key === "after" || value === undefined) continue;
-    for (const v of Array.isArray(value) ? value : [value]) next.append(key, v);
-  }
-  next.set("after", formatWorkoutCursor(cursor));
-  return next;
+/** The list's query string, moved on to the page after `cursor`. */
+export function withCursor(search: string, cursor: string): string {
+  const params = new URLSearchParams(search);
+  params.set("after", cursor);
+  return params.toString();
 }

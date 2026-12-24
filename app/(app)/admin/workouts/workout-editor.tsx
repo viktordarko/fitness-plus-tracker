@@ -17,6 +17,7 @@ import { attempt } from "@/lib/attempt";
 import { jsonEqual } from "@/lib/sync/normalize";
 import { TAG_LABELS } from "@/lib/sync/tag-labels";
 import { TAG_KINDS, type DetailSection, type TagKind, type WorkoutFields } from "@/lib/sync/types";
+import { forgetListsAfter } from "@/lib/workout-lists";
 import { chipRemoveButton, ErrorText, Notice } from "../admin-ui";
 import { saveWorkout, type SaveWorkoutInput } from "./actions";
 import type { EditorOptions, EditorRow } from "./data";
@@ -263,6 +264,7 @@ export function WorkoutEditor({ row, options }: { row: EditorRow | null; options
         expectedUpdatedAt: base?.updatedAt ?? null,
       }),
     );
+    forgetListsAfter(result);
     setSaving(false);
     if (!result.ok) {
       setFormError(

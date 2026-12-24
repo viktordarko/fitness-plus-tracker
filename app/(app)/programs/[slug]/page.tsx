@@ -169,8 +169,7 @@ async function Program({ params }: { params: PageProps<"/programs/[slug]">["para
                         sameModality || titleStartsWith(title, w.modalities?.name) ? null : w.modalities?.name,
                         titleMentions(title, w.people?.display_name) ? null : w.people?.display_name,
                       ]}
-                      done={isDone(e)}
-                      doneOn={w.user_workouts[0]?.done_on ?? null}
+                      state={{ done: isDone(e), doneOn: w.user_workouts[0]?.done_on ?? null }}
                       facts={viewer ? null : workoutFacts(w)}
                       toggleLabel={w.title}
                     />

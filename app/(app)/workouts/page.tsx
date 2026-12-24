@@ -9,27 +9,22 @@ import { PageTitle } from "@/components/page-title";
 import { ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ViewerCheck } from "@/components/viewer-check";
-import { WeekSection } from "@/components/workouts/week-header";
-import { WorkoutRow } from "@/components/workouts/workout-row";
 import { WorkoutRowSkeleton } from "@/components/workouts/workout-row-skeleton";
 import { getViewer } from "@/lib/auth";
-import { isRejectedCursor, nextPageParams, parseWorkoutCursor, type WorkoutCursor } from "@/lib/cursor";
-import type { Database, Json } from "@/lib/database.types";
-import { formatDay, isoWeek, startOfIsoWeek } from "@/lib/dates";
+import { parseWorkoutCursor } from "@/lib/cursor";
+import type { Json } from "@/lib/database.types";
 import { appliedFilters, hrefWithout, stripPerson, type FilterOptions } from "@/lib/filters/applied";
 import { catalogOnly, filterFromSearchParams, type WorkoutFilter } from "@/lib/filters/workout-filter";
 import { formatCount } from "@/lib/format";
-import { catalogClient } from "@/lib/supabase/catalog";
-import { titleStartsWith } from "@/lib/title-match";
-import type { WorkoutFacts } from "@/lib/workout-facts";
+import { toSearch } from "@/lib/search-params";
+import { catalogClient, createVisitorClient } from "@/lib/supabase/catalog";
+import { loadWorkoutPage } from "@/lib/workout-page";
 import { SearchField } from "./search-field";
+import { KeptWorkoutList, WorkoutList } from "./workout-list";
 
 export const metadata: Metadata = { title: "Workouts" };
 
-const PAGE_SIZE = 50;
-
 type Params = PageProps<"/workouts">["searchParams"];
-type SearchRow = Database["public"]["Functions"]["search_workouts"]["Returns"][number];
 
 export default function WorkoutsPage({ searchParams }: PageProps<"/workouts">) {
   return (
@@ -57,8 +52,16 @@ export default function WorkoutsPage({ searchParams }: PageProps<"/workouts">) {
             <BulkLink searchParams={searchParams} />
           </Suspense>
         </div>
-        <Suspense fallback={<ListSkeleton />}>
-          <WorkoutList searchParams={searchParams} />
+        <Suspense
+          fallback={
+            <Suspense fallback={<ListSkeleton />}>
+              <KeptWorkoutList>
+                <ListSkeleton />
+              </KeptWorkoutList>
+            </Suspense>
+          }
+        >
+          <FirstPage searchParams={searchParams} />
         </Suspense>
       </section>
     </>
@@ -110,7 +113,8 @@ async function BulkLink({ searchParams }: { searchParams: Params }) {
       href={params.size ? `/workouts/bulk?${params}` : "/workouts/bulk"}
       size="sm"
       variant="outline"
-      className="ml-auto max-sm:h-11"
+      // The margin keeps the row's height, or the list would move when the button arrives.
+      className="ml-auto max-sm:-my-1.5 max-sm:h-11"
     >
       <ListTodoIcon data-icon="inline-start" strokeWidth={1.75} />
       Bulk check-off
@@ -122,8 +126,8 @@ async function Filters({ searchParams }: { searchParams: Params }) {
   const viewer = await getViewer();
   const params = await searchParams;
   const filter = await listFilter(searchParams);
-  const supabase = await catalogClient(viewer);
-  const { data, error } = await supabase.rpc("filter_options");
+  // The same for everybody, so members share the visitors' cached copy: every tick renders this again.
+  const { data, error } = await createVisitorClient().rpc("filter_options");
   if (error) throw new Error(error.message);
   const options = data as unknown as FilterOptions;
   const modalities = options.modalities ?? [];
@@ -200,143 +204,50 @@ async function Filters({ searchParams }: { searchParams: Params }) {
   );
 }
 
-interface WeekGroup {
-  key: string;
-  rows: SearchRow[];
-}
-
-const weekKey = (releaseDate: string | null | undefined) => (releaseDate ? startOfIsoWeek(releaseDate) : "none");
-
-function groupByWeek(rows: SearchRow[]): WeekGroup[] {
-  const groups: WeekGroup[] = [];
-  for (const row of rows) {
-    const key = weekKey(row.release_date);
-    const last = groups.at(-1);
-    if (last?.key === key) last.rows.push(row);
-    else groups.push({ key, rows: [row] });
-  }
-  return groups;
-}
-
-async function WorkoutList({ searchParams }: { searchParams: Params }) {
+async function FirstPage({ searchParams }: { searchParams: Params }) {
   const viewer = await getViewer();
   const params = await searchParams;
   const filter = await listFilter(searchParams);
-  // Null when malformed: shows the first page.
-  const cursor = parseWorkoutCursor(params.after);
-
   const supabase = await catalogClient(viewer);
-  const search = (after: WorkoutCursor | null) =>
-    supabase.rpc("search_workouts", {
-      p: filter as Json,
-      p_after_date: after?.releaseDate ?? undefined,
-      p_after_id: after?.id,
-      // One extra row tells whether another page follows.
-      p_limit: PAGE_SIZE + 1,
-    });
-  const firstTry = await search(cursor);
-  // The database can still reject a cursor that parsed: fall back to the first page.
-  const rejected = isRejectedCursor(firstTry.error, cursor);
-  const { data: found, error } = rejected ? await search(null) : firstTry;
-  if (error) throw new Error(error.message);
-  const pageCursor = rejected ? null : cursor;
+  // Null when malformed or rejected: shows the newest workouts.
+  const cursor = parseWorkoutCursor(params.after);
+  const older = cursor && (await loadWorkoutPage(supabase, filter, cursor));
+  const first = older ?? (await loadWorkoutPage(supabase, filter, null));
+  if (!first) throw new Error("search_workouts refused a page without a cursor");
 
-  const rows = found.slice(0, PAGE_SIZE);
-  const last = found.length > PAGE_SIZE ? rows.at(-1) : undefined;
-  const nextParams = last ? nextPageParams(params, { releaseDate: last.release_date, id: last.id }) : null;
-
-  const groups = groupByWeek(rows);
-  // A week's count is exact only when neither the previous nor the next page cuts the week off.
-  const isWhole = (group: WeekGroup, index: number) =>
-    (index > 0 || pageCursor === null || weekKey(pageCursor.releaseDate) !== group.key) &&
-    (index < groups.length - 1 || nextParams === null);
-  const filtered = Object.keys(filter).length > 0;
-
-  if (groups.length === 0)
-    return pageCursor ? (
-      <EmptyState
-        ruled
-        title="No older workouts"
-        description="This is the end of the list."
-        action={
-          <ButtonLink href={hrefWithout("/workouts", params, [])} size="sm" variant="outline" className="max-sm:h-11">
-            Newest workouts
-          </ButtonLink>
-        }
-      />
-    ) : (
-      <EmptyState
-        ruled
-        title={filtered ? "No workouts match" : "No workouts yet"}
-        description={filtered ? "Nothing in the catalog fits these filters." : "The catalog is empty for now."}
-        action={
-          filtered && (
-            <ButtonLink href="/workouts" size="sm" variant="outline" className="max-sm:h-11">
-              Clear filters
-            </ButtonLink>
-          )
-        }
-      />
+  if (first.rows.length > 0) {
+    const search = toSearch(params);
+    // Keyed: if two lists shared rows, Chrome would follow one of them and lose the place that Back restored.
+    return (
+      <WorkoutList key={search} first={first} search={search} viewerId={viewer?.id ?? null} status={filter.status} />
     );
+  }
 
-  return (
-    <div className="flex flex-col">
-      <div className="flex flex-col gap-[18px]">
-        {groups.map((group, index) => (
-          <ReleaseWeek key={group.key} group={group} exactCount={isWhole(group, index)} signedIn={viewer !== null} />
-        ))}
-      </div>
-      {nextParams && (
-        <div className="border-t pt-4">
-          <ButtonLink href={`/workouts?${nextParams.toString()}`} variant="outline" className="w-full sm:w-auto">
-            Older workouts
+  const filtered = Object.keys(filter).length > 0;
+  return older ? (
+    <EmptyState
+      ruled
+      title="No older workouts"
+      description="This is the end of the list."
+      action={
+        <ButtonLink href={hrefWithout("/workouts", params, [])} size="sm" variant="outline" className="max-sm:h-11">
+          Newest workouts
+        </ButtonLink>
+      }
+    />
+  ) : (
+    <EmptyState
+      ruled
+      title={filtered ? "No workouts match" : "No workouts yet"}
+      description={filtered ? "Nothing in the catalog fits these filters." : "The catalog is empty for now."}
+      action={
+        filtered && (
+          <ButtonLink href="/workouts" size="sm" variant="outline" className="max-sm:h-11">
+            Clear filters
           </ButtonLink>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function factsOf(w: SearchRow): WorkoutFacts {
-  return {
-    modality: { slug: w.modality_slug, name: w.modality_name },
-    person: w.person_slug ? { slug: w.person_slug, name: w.person_name } : null,
-    weekly: w.release_kind === "weekly",
-    releaseDate: w.release_date,
-    episode: w.episode,
-    durationMin: w.duration_min,
-    music: w.music_genre,
-  };
-}
-
-/** Most titles open with the modality, so the meta names it only when the title doesn't. */
-function ReleaseWeek({ group, exactCount, signedIn }: { group: WeekGroup; exactCount: boolean; signedIn: boolean }) {
-  const week = group.key === "none" ? null : isoWeek(group.key);
-  const count = group.rows.length;
-  return (
-    <WeekSection
-      title={week ? `Week ${week.week}` : "No release date"}
-      detail={week ? formatDay(group.key) : null}
-      aside={exactCount && `${count} workout${count === 1 ? "" : "s"}`}
-    >
-      {group.rows.map((w) => (
-        <WorkoutRow
-          key={w.id}
-          workoutId={w.id}
-          title={w.title}
-          modalitySlug={w.modality_slug}
-          episode={w.episode}
-          durationMin={w.duration_min}
-          musicGenre={w.music_genre}
-          artworkUrl={w.artwork_url}
-          meta={[titleStartsWith(w.title, w.modality_name) ? null : w.modality_name]}
-          done={w.is_done}
-          doneOn={w.done_on}
-          facts={signedIn ? null : factsOf(w)}
-          toggleLabel={w.episode !== null ? `${w.title}, episode ${w.episode}` : w.title}
-        />
-      ))}
-    </WeekSection>
+        )
+      }
+    />
   );
 }
 

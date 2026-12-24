@@ -1,13 +1,14 @@
 "use client";
 
 import { REGEXP_ONLY_DIGITS } from "input-otp";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
 import { attempt } from "@/lib/attempt";
 import { formText } from "@/lib/form-data";
+import { forgetLists } from "@/lib/workout-lists";
 import { login, type LoginState } from "./actions";
 
 /** Keeps the step and the typed email when the connection drops. */
@@ -20,6 +21,7 @@ async function submitLogin(previous: LoginState, formData: FormData): Promise<Lo
 export function LoginForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(submitLogin, { step: "email" } as LoginState);
   const [code, setCode] = useState("");
+  useEffect(() => forgetLists(), []);
 
   if (state.step === "email") {
     return (

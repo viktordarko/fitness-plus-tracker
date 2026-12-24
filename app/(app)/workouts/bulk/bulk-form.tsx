@@ -18,6 +18,7 @@ import { formatDay } from "@/lib/dates";
 import type { BulkCriteria, BulkPreview } from "@/lib/filters/bulk";
 import { parseEpisodeList } from "@/lib/filters/episodes";
 import { cn } from "@/lib/utils";
+import { forgetListsAfter } from "@/lib/workout-lists";
 import { applyBulk, previewBulk, undoBulk } from "../actions";
 
 export interface BulkOptions {
@@ -67,6 +68,7 @@ function dateRange(from: string | null, to: string | null): string | null {
 /** Outside BulkForm because the toast's Undo button can outlive the form. */
 async function undoLast(actionId: number, openPastChanges: () => void) {
   const undo = await attempt(() => undoBulk(actionId));
+  forgetListsAfter(undo);
   if (undo.ok) {
     const kept = undo.data.skippedChangedSince;
     toast.success(`Undone${kept ? ` (${kept} you changed since were kept)` : ""}`);
@@ -170,6 +172,7 @@ export function BulkForm({
         expectedChangeCount: currentPreview.data.to_change,
       }),
     );
+    forgetListsAfter(result);
     setPending(null);
     if (!result.ok) {
       // A toast, because the reader may be on another page by now.

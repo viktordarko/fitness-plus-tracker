@@ -28,7 +28,7 @@ export async function POST(request: Request) {
       force: body.data.force,
       startedBy: viewer.id,
     });
-    if (body.data.mode === "apply") revalidateTag(CATALOG_TAG, "max");
+    if (body.data.mode === "apply") revalidateTag(CATALOG_TAG, { expire: 0 });
     return Response.json(result, { status: result.status === "failed" ? 500 : 200 });
   } catch (error) {
     if (error instanceof SyncLockedError) return Response.json({ error: error.message }, { status: 409 });

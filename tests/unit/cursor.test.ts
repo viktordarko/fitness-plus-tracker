@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  formatWorkoutCursor,
-  isCalendarDate,
-  isRejectedCursor,
-  nextPageParams,
-  parseWorkoutCursor,
-} from "@/lib/cursor";
+import { formatWorkoutCursor, isCalendarDate, isRejectedCursor, parseWorkoutCursor, withCursor } from "@/lib/cursor";
 
 const ID = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
 
@@ -95,31 +89,17 @@ describe("isRejectedCursor", () => {
   });
 });
 
-describe("nextPageParams", () => {
-  const cursor = { releaseDate: "2024-01-15", id: ID };
-
+describe("withCursor", () => {
   it("keeps every value of repeated filters and replaces the cursor", () => {
-    const next = nextPageParams(
-      {
-        q: "core",
-        people: ["kyle", "jessica"],
-        durations: ["10", "20"],
-        "tag.body_focus": ["core", "upper-body"],
-        after: `2024-02-01_${ID}`,
-        status: undefined,
-      },
-      cursor,
+    const next = new URLSearchParams(
+      withCursor(`people=kyle&people=jessica&after=2024-02-01_${ID}&q=core&after=x`, `2024-01-15_${ID}`),
     );
     expect(next.getAll("people")).toEqual(["kyle", "jessica"]);
-    expect(next.getAll("durations")).toEqual(["10", "20"]);
-    expect(next.getAll("tag.body_focus")).toEqual(["core", "upper-body"]);
     expect(next.get("q")).toBe("core");
-    expect(next.has("status")).toBe(false);
     expect(next.getAll("after")).toEqual([`2024-01-15_${ID}`]);
   });
 
-  it("drops a repeated old cursor", () => {
-    const next = nextPageParams({ after: ["a", "b"] }, { releaseDate: null, id: ID });
-    expect(next.toString()).toBe(`after=-_${ID}`);
+  it("starts from an empty query string", () => {
+    expect(withCursor("", `-_${ID}`)).toBe(`after=-_${ID}`);
   });
 });

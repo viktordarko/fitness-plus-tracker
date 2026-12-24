@@ -10,16 +10,11 @@ import { formatDay, todayIn } from "@/lib/dates";
 import { NOT_STORED, saveLocal, useLocalState } from "@/lib/local-log";
 import { cn } from "@/lib/utils";
 import type { WorkoutFacts } from "@/lib/workout-facts";
-
-export interface DoneState {
-  done: boolean;
-  /** YYYY-MM-DD, or null when not done or done on an unknown day. */
-  doneOn: string | null;
-}
+import { rememberDone, type DoneState } from "@/lib/workout-lists";
 
 /**
- * `state` must be the object the Server Component passed (see useHeldValue). With `facts` the visitor is signed out, and
- * their local log replaces it.
+ * `state` must be the object the Server Component or the loaded list passed (see useHeldValue). With `facts` the visitor
+ * is signed out, and their local log replaces it.
  */
 export function useDone(workoutId: string, state: DoneState, facts: WorkoutFacts | null) {
   const { value, pending, hold } = useHeldValue(state, state);
@@ -39,7 +34,9 @@ export function useDone(workoutId: string, state: DoneState, facts: WorkoutFacts
       toast.error(result.error);
       return false;
     }
-    held.saved({ done: result.data.isDone, doneOn: result.data.doneOn });
+    const saved = { done: result.data.isDone, doneOn: result.data.doneOn };
+    held.saved(saved);
+    rememberDone(workoutId, saved);
     return true;
   }
 

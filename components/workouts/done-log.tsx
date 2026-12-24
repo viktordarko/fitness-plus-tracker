@@ -5,12 +5,13 @@ import { metaLink } from "@/components/text-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { DoneCheck, useDone, type DoneState } from "@/components/workouts/done-toggle";
+import { DoneCheck, useDone } from "@/components/workouts/done-toggle";
 import { useToday } from "@/components/workouts/use-today";
 import { formatDay } from "@/lib/dates";
 import { formText } from "@/lib/form-data";
 import { cn } from "@/lib/utils";
 import type { WorkoutFacts } from "@/lib/workout-facts";
+import type { DoneState } from "@/lib/workout-lists";
 
 export function DoneLog({
   workoutId,

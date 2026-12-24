@@ -5,7 +5,7 @@ import { PageTitle } from "@/components/page-title";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireViewer } from "@/lib/auth";
 import { filterFromSearchParams } from "@/lib/filters/workout-filter";
-import { createClient } from "@/lib/supabase/server";
+import { createVisitorClient } from "@/lib/supabase/catalog";
 import { BulkForm, type BulkOptions } from "./bulk-form";
 
 export const metadata: Metadata = { title: "Bulk check-off" };
@@ -28,8 +28,8 @@ export default function BulkPage({ searchParams }: PageProps<"/workouts/bulk">) 
 async function Form({ searchParams }: { searchParams: PageProps<"/workouts/bulk">["searchParams"] }) {
   await requireViewer("/workouts/bulk");
   const filter = filterFromSearchParams(await searchParams);
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("filter_options");
+  // The same for everybody, so members share the visitors' cached copy.
+  const { data, error } = await createVisitorClient().rpc("filter_options");
   if (error) throw new Error(error.message);
   const { modalities = [], people = [] } = data as unknown as Partial<BulkOptions>;
   return (

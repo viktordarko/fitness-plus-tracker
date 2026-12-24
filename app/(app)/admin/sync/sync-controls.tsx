@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { attempt } from "@/lib/attempt";
+import { forgetLists } from "@/lib/workout-lists";
 
 type Mode = "preview" | "apply";
 
@@ -28,6 +29,7 @@ export function SyncControls({ canForce }: { canForce: boolean }) {
   async function run(mode: Mode, force = false) {
     setPending(true);
     const result = await attempt(() => postSync(mode, force));
+    if (mode === "apply") forgetLists();
     setPending(false);
     if (!result.ok)
       toast.error(

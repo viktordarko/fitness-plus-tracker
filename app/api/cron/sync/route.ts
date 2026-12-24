@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   if (!isCronRequest(request)) return new Response("Unauthorized", { status: 401 });
   try {
     const result = await runSync(createAdminClient(), new HttpSourceFetcher(), { trigger: "cron", mode: "apply" });
-    revalidateTag(CATALOG_TAG, "max");
+    revalidateTag(CATALOG_TAG, { expire: 0 });
     return Response.json(
       { runId: result.runId, status: result.status, counts: result.counts, guard: result.guard, error: result.error },
       { status: result.status === "failed" ? 500 : 200 },

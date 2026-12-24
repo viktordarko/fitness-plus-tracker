@@ -33,6 +33,10 @@ edited TypeScript stops. Don't run Prettier or ESLint, and don't hand-format.
   cached for an hour) or the user's. What visitors tick, rate or write stays in localStorage (`lib/local-log.ts`), and
   `lib/local-stats.ts` adds it to the stats. A component gets `facts` (non-null) when it should save locally. Every page
   that visitors can open renders `<ViewerCheck />`. After a write to the catalog, clear `CATALOG_TAG`.
+- The workout list grows as the reader scrolls: the page renders the first 50 rows, and `workout-list.tsx` appends the
+  rest from `app/api/workouts` (one query per 50 rows). `lib/workout-lists.ts` keeps what was loaded, so Back returns to
+  the same place. Every write in the browser that changes a listed row must tell it: `rememberDone()` for one tick,
+  `forgetListsAfter(result)` for a bulk change or a catalog write.
 - Supabase clients: `lib/supabase/server.ts` (per request, RLS applies), `catalog.ts` (above) and `admin.ts` (secret
   key, bypasses RLS: only the sync, crons and code that already verified an admin). The browser never talks to
   Supabase directly.

@@ -11,6 +11,7 @@ import type { AdminResult } from "@/lib/admin/action";
 import { attempt } from "@/lib/attempt";
 import { formText } from "@/lib/form-data";
 import type { TagKind } from "@/lib/sync/types";
+import { forgetListsAfter } from "@/lib/workout-lists";
 import { chipRemoveButton, inlineCode, rowMeta, rowTitle } from "../admin-ui";
 import { addAlias, deleteUnusedTag, mergeTag, removeAlias, renameTag } from "./actions";
 
@@ -36,6 +37,7 @@ export function TagRow({ kind, tag, datalistId }: { kind: TagKind; tag: TagRowDa
   async function run<T>(action: () => Promise<AdminResult<T>>, success: (data: T) => string, after?: () => void) {
     setPending(true);
     const result = await attempt(action);
+    forgetListsAfter(result);
     setPending(false);
     if (!result.ok) {
       toast.error(result.error);

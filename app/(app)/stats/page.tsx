@@ -118,8 +118,8 @@ async function Filters({ searchParams }: { searchParams: Params }) {
   const filter = statsFilter(params);
   const dim = dimensionFrom(params, filter, viewer !== null);
   const dimensions = viewer ? (Object.keys(DIMENSIONS) as Dimension[]) : LOCAL_DIMENSIONS;
-  const supabase = await catalogClient(viewer);
-  const { data, error } = await supabase.rpc("filter_options");
+  // The same for everybody, so members share the visitors' cached copy.
+  const { data, error } = await createVisitorClient().rpc("filter_options");
   if (error) throw new Error(error.message);
   const options = data as {
     modalities?: Array<{ slug: string; name: string }>;

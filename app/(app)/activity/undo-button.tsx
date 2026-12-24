@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { attempt } from "@/lib/attempt";
+import { forgetListsAfter } from "@/lib/workout-lists";
 import { undoBulk } from "../workouts/actions";
 
 export function UndoButton({ actionId }: { actionId: number }) {
@@ -13,6 +14,7 @@ export function UndoButton({ actionId }: { actionId: number }) {
   async function undo() {
     setPending(true);
     const result = await attempt(() => undoBulk(actionId));
+    forgetListsAfter(result);
     if (!result.ok) {
       setPending(false);
       toast.error(result.error);

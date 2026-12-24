@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { isCalendarDate } from "@/lib/cursor";
+import type { SearchParams } from "@/lib/search-params";
 import { TAG_KINDS } from "@/lib/sync/types";
 
 const slug = z
@@ -41,8 +42,6 @@ export function catalogOnly(filter: WorkoutFilter): WorkoutFilter {
   const { status: _status, difficulty: _difficulty, thumb: _thumb, ...catalog } = filter;
   return catalog;
 }
-
-type SearchParams = Record<string, string | string[] | undefined>;
 
 const list = (value: string | string[] | undefined) => [
   ...new Set((Array.isArray(value) ? value : value ? value.split(",") : []).map((v) => v.trim()).filter(Boolean)),

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { attempt } from "@/lib/attempt";
+import { forgetListsAfter } from "@/lib/workout-lists";
 import { decideGoneWorkout } from "./actions";
 
 type Decision = "keep" | "hide" | "delete";
@@ -37,6 +38,7 @@ export function GoneActions({
     const neighbour = (row?.nextElementSibling ?? row?.previousElementSibling)?.querySelector("a");
     setPending(true);
     const result = await attempt(() => decideGoneWorkout({ id, decision }));
+    forgetListsAfter(result);
     setPending(false);
     setConfirming(false);
     if (result.ok) toast.success(DONE[decision]);

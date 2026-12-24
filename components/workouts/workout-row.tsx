@@ -4,6 +4,7 @@ import { DoneToggle } from "@/components/workouts/done-toggle";
 import { EpisodeBib } from "@/components/workouts/episode-bib";
 import { cn } from "@/lib/utils";
 import type { WorkoutFacts } from "@/lib/workout-facts";
+import type { DoneState } from "@/lib/workout-lists";
 
 /** Shared with WorkoutRowSkeleton so both line up. */
 export const workoutRowGrid = "grid grid-cols-[minmax(0,1fr)_44px] items-center gap-3 py-[11px]";
@@ -24,19 +25,15 @@ export interface WorkoutRowProps {
   artworkUrl?: string | null;
   /** Pass only what the title does not already say (titleStartsWith and titleMentions, lib/title-match.ts). */
   meta?: MetaPart[];
-  done: boolean;
-  /** YYYY-MM-DD, if known. */
-  doneOn: string | null;
+  /** Its identity matters: see useHeldValue. */
+  state: DoneState;
   /** Set for signed-out visitors, whose ticks stay in the browser. */
   facts: WorkoutFacts | null;
   /** The toggle reads "Done: <toggleLabel>". */
   toggleLabel: string;
 }
 
-/**
- * Render it from a Server Component: the toggle tells fresh data by the identity of its `state` object.
- * Keep WorkoutRowSkeleton in step.
- */
+/** Keep WorkoutRowSkeleton in step. */
 export function WorkoutRow({
   workoutId,
   title,
@@ -46,8 +43,7 @@ export function WorkoutRow({
   musicGenre,
   artworkUrl,
   meta = [],
-  done,
-  doneOn,
+  state,
   facts,
   toggleLabel,
 }: WorkoutRowProps) {
@@ -102,13 +98,7 @@ export function WorkoutRow({
           {musicGenre}
         </span>
       </Link>
-      <DoneToggle
-        workoutId={workoutId}
-        state={{ done, doneOn }}
-        facts={facts}
-        label={toggleLabel}
-        className="justify-self-end"
-      />
+      <DoneToggle workoutId={workoutId} state={state} facts={facts} label={toggleLabel} className="justify-self-end" />
     </li>
   );
 }

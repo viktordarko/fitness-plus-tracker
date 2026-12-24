@@ -38,8 +38,8 @@ export function holdServerRender<V>(held: Held<V>): Held<V> {
 }
 
 /**
- * @param serverRender an object prop made by a Server Component, never by a Client Component: only a new server render
- *   changes its identity, which tells fresh props that repeat an old value from a plain re-render.
+ * @param serverRender an object made by a Server Component, or kept in lib/workout-lists.ts, never one made while a
+ *   Client Component renders: its identity tells fresh data that repeats an old value from a plain re-render.
  */
 export function useHeldValue<V>(serverValue: V, serverRender: object) {
   const [held, setHeld] = useState<Held<V>>(nothingHeld);

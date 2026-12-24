@@ -12,6 +12,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { attempt } from "@/lib/attempt";
 import { formText } from "@/lib/form-data";
+import { forgetListsAfter } from "@/lib/workout-lists";
 import { inlineCode, rowMeta, rowTitle } from "../admin-ui";
 import { deleteUnusedPerson, savePerson, type PersonInput } from "./actions";
 
@@ -46,6 +47,7 @@ export function PersonRow({ person }: { person: PersonRowData }) {
     };
     setPending("save");
     const result = await attempt(() => savePerson(input));
+    forgetListsAfter(result);
     setPending(null);
     if (!result.ok) {
       toast.error(result.error);
