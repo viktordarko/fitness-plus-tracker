@@ -5,6 +5,9 @@ import { z } from "zod";
 import { sessionClaims } from "@/lib/auth";
 import type { Json } from "@/lib/database.types";
 import { applyBulkSchema, bulkSchema, type BulkPreview } from "@/lib/filters/bulk";
+import { parseSlugs } from "@/lib/filters/hidden";
+import { slug } from "@/lib/filters/workout-filter";
+import { saveVisitorHidden } from "@/lib/hidden-modalities";
 import { createClient } from "@/lib/supabase/server";
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string; code?: string };
@@ -121,6 +124,24 @@ export async function undoBulk(actionId: number): Promise<Result<{ restored: num
   const result = data as { restored: number; skipped_changed_since: number };
   refresh();
   return { ok: true, data: { restored: result.restored, skippedChangedSince: result.skipped_changed_since } };
+}
+
+const hideSchema = z.object({ modalities: z.array(slug).max(50), signedIn: z.boolean() });
+
+/** `signedIn` is what the page showed: after a session ends, a member's choice must not turn into a visitor's. */
+export async function hideModalities(input: z.input<typeof hideSchema>): Promise<Result<null>> {
+  const parsed = hideSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Invalid request." };
+  const modalities = parseSlugs(parsed.data.modalities);
+  if (parsed.data.signedIn) {
+    const supabase = await createClient();
+    const claims = await sessionClaims(supabase);
+    if (!claims) return failure({ message: "not_authenticated" });
+    const { error } = await supabase.from("profiles").update({ hidden_modalities: modalities }).eq("id", claims.sub);
+    if (error) return failure(error);
+  } else await saveVisitorHidden(modalities);
+  refresh();
+  return { ok: true, data: null };
 }
 
 const ratingSchema = z.object({

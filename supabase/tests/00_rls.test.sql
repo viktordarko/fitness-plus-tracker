@@ -5,7 +5,7 @@ create extension if not exists pgtap with schema extensions;
 truncate public.program_episodes, public.programs, public.workout_tags, public.bulk_action_items, public.bulk_actions,
   public.user_workouts, public.workout_notes, public.comments, public.workouts, public.people, public.tag_aliases,
   public.tags, public.modalities, public.sync_runs cascade;
-select plan(47);
+select plan(50);
 
 -- Seed as the owner (bypasses RLS).
 insert into auth.users (id, email) values
@@ -63,7 +63,7 @@ select set_eq(
   $$select a.attname::text from pg_attribute a
     where a.attrelid = 'public.profiles'::regclass and a.attnum > 0 and not a.attisdropped
       and has_column_privilege('authenticated', a.attrelid, a.attnum, 'update')$$,
-  array['display_name'], 'display_name is the only profile column users can write'
+  array['display_name', 'hidden_modalities'], 'their name and hidden modalities are the only profile columns users can write'
 );
 select is_empty(
   $$select c.relname, p.priv from pg_class c
@@ -136,6 +136,19 @@ select throws_ok(
 select lives_ok(
   $$update public.profiles set display_name = 'Alex' where id = '00000000-0000-0000-0000-0000000000a1'$$,
   'users can rename themselves'
+);
+select results_eq(
+  $$update public.profiles set hidden_modalities = '{dance,yoga}' where id = '00000000-0000-0000-0000-0000000000a1'
+    returning hidden_modalities$$,
+  $$values ('{dance,yoga}'::text[])$$, 'users can hide modalities'
+);
+select throws_ok(
+  $$update public.profiles set hidden_modalities = array_fill('yoga'::text, array[51])$$,
+  '23514', null, 'but not an endless list of them'
+);
+select is_empty(
+  $$update public.profiles set hidden_modalities = '{}' where id = '00000000-0000-0000-0000-0000000000b2' returning id$$,
+  'nor for someone else'
 );
 select is((select count(*) from public.profiles), 1::bigint, 'users only see their own profile');
 

@@ -9,7 +9,7 @@ import type { WorkoutFacts } from "@/lib/workout-facts";
 
 type Rows<F extends "stats_completion" | "stats_missing" | "stats_release_weeks" | "stats_idle_periods"> =
   Database["public"]["Functions"][F]["Returns"];
-type Filter = Pick<WorkoutFilter, "modality" | "people">;
+type Filter = Pick<WorkoutFilter, "modality" | "exclude_modalities" | "people">;
 
 /** The groupings an entry's facts can answer; tag groupings need an account. */
 export const LOCAL_DIMENSIONS = ["modality", "person", "duration", "music", "year"] as const;
@@ -28,11 +28,12 @@ export function visibleLog(log: LocalLog, hidden: readonly string[]): LocalLog {
   return Object.fromEntries(Object.entries(log).filter(([id]) => !hidden.includes(id)));
 }
 
-function doneEntries(log: LocalLog, { modality, people }: Filter): LocalEntry[] {
+function doneEntries(log: LocalLog, { modality, exclude_modalities: excluded, people }: Filter): LocalEntry[] {
   return Object.values(log).filter(
     ({ done, facts }) =>
       done &&
       (!modality || facts.modality.slug === modality) &&
+      !excluded?.includes(facts.modality.slug) &&
       (!people?.length || (facts.person !== null && people.includes(facts.person.slug))),
   );
 }

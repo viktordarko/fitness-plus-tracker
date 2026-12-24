@@ -37,6 +37,9 @@ edited TypeScript stops. Don't run Prettier or ESLint, and don't hand-format.
   rest from `app/api/workouts` (one query per 50 rows). `lib/workout-lists.ts` keeps what was loaded, so Back returns to
   the same place. Every write in the browser that changes a listed row must tell it: `rememberDone()` for one tick,
   `forgetListsAfter(result)` for a bulk change or a catalog write.
+- Modalities the reader hides (`profiles.hidden_modalities`, a cookie for visitors) stay out of the workout list and
+  Stats, except the headline totals. Those pages build their filter with `withoutHidden()` (`lib/filters/hidden.ts`),
+  which steps aside when the filter names a modality or a program. Programs and bulk changes ignore the choice.
 - Supabase clients: `lib/supabase/server.ts` (per request, RLS applies), `catalog.ts` (above) and `admin.ts` (secret
   key, bypasses RLS: only the sync, crons and code that already verified an admin). The browser never talks to
   Supabase directly.

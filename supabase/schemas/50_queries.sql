@@ -1,7 +1,7 @@
 -- Read functions for the list, bulk check-off and stats. SECURITY INVOKER, so RLS applies.
 --
 -- Filter contract (mirrored by lib/filters/workout-filter.ts, change both):
---   modality text, people text[], durations int[], music text[], tags {kind: slug[]},
+--   modality text, exclude_modalities text[], people text[], durations int[], music text[], tags {kind: slug[]},
 --   release_kind 'weekly'|'program'|'all' (default 'weekly', or 'all' with a program), released_from/released_to date,
 --   ep_from/ep_to int, exclude_eps int[], exclude_ids uuid[], status 'done'|'not_done',
 --   difficulty text, thumb -1|1, program text, q text
@@ -23,6 +23,10 @@ as $$
   where not w.archived
     and (k.release_kind = 'all' or w.release_kind::text = k.release_kind)
     and (p ->> 'modality' is null or m.slug = p ->> 'modality')
+    and (
+      jsonb_typeof(p -> 'exclude_modalities') is distinct from 'array'
+      or m.slug not in (select jsonb_array_elements_text(p -> 'exclude_modalities'))
+    )
     and (
       jsonb_typeof(p -> 'people') is distinct from 'array' or jsonb_array_length(p -> 'people') = 0
       or pe.slug in (select jsonb_array_elements_text(p -> 'people'))

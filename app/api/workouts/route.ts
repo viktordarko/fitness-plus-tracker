@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { sessionClaims } from "@/lib/auth";
 import { parseWorkoutCursor } from "@/lib/cursor";
+import { HIDE_PARAM, parseSlugs, withoutHidden } from "@/lib/filters/hidden";
 import { catalogOnly, filterFromSearchParams } from "@/lib/filters/workout-filter";
 import { fromSearch } from "@/lib/search-params";
 import { createVisitorClient } from "@/lib/supabase/catalog";
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
   const cursor = parseWorkoutCursor(params.after);
   const supabase = await createClient();
   const viewerId = (await sessionClaims(supabase))?.sub ?? null;
-  const filter = filterFromSearchParams(params);
+  const filter = withoutHidden(filterFromSearchParams(params), parseSlugs(params[HIDE_PARAM]));
   const page =
     cursor &&
     (await loadWorkoutPage(

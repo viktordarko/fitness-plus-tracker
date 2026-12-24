@@ -5,7 +5,9 @@ create table public.profiles (
   display_name text check (display_name is null or char_length(display_name) between 1 and 80),
   role public.app_role not null default 'user',
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  -- Slugs of the modalities that the user's list and stats leave out (exclude_modalities in the filter contract).
+  hidden_modalities text[] not null default '{}' check (cardinality(hidden_modalities) <= 50)
 );
 
 create or replace function public.set_updated_at()

@@ -287,7 +287,8 @@ export function CalendarView({ weeks, idle, filter }: CalendarProps) {
       <Section id="stats-calendar" title="Release calendar" className="mt-3.5">
         {weeks.length > 0 && (
           <p className={lede}>
-            Each square is a week of releases (program episodes left out), shaded by how much of it you have done.{" "}
+            Each square is a week of releases ({filter.exclude_modalities && "hidden modalities and "}program episodes
+            left out), shaded by how much of it you have done.{" "}
             <span className="pointer-fine:hidden">
               Tap a square to read it, then open the week from the line below.
             </span>
@@ -296,7 +297,7 @@ export function CalendarView({ weeks, idle, filter }: CalendarProps) {
         )}
         <div className={weeks.length > 0 ? "mt-1" : "-mt-1.5"}>
           {/* Keyed so a picked week resets when the filters change. */}
-          <ReleaseHeatmap key={filterQuery(filter)} weeks={weeks} filterQuery={filterQuery(filter)} />
+          <ReleaseHeatmap key={JSON.stringify(filter)} weeks={weeks} filterQuery={filterQuery(filter)} />
         </div>
       </Section>
       {periods.length > 0 && (

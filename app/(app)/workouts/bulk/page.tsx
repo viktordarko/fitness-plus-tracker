@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Bulk check-off" };
 export default function BulkPage({ searchParams }: PageProps<"/workouts/bulk">) {
   return (
     <div className="flex w-full max-w-2xl flex-col">
-      <BackLink href="/workouts">Workouts</BackLink>
+      <BackLink href="/activity">Activity</BackLink>
       <PageTitle className="mt-5.5">Bulk check-off</PageTitle>
       <p className="mt-3 max-w-[34em] text-[0.90625rem] leading-normal text-muted-foreground">
         Mark a whole series at once, for example Strength with Kyle, episodes 100–300. Preview first; you can undo it.

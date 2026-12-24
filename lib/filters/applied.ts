@@ -2,6 +2,7 @@
 
 import { formatDateRange, formatDay } from "@/lib/dates";
 import { formatEpisodeList } from "@/lib/filters/episodes";
+import { HIDE_PARAM, SHOW_ALL, showsAll } from "@/lib/filters/hidden";
 import type { WorkoutFilter } from "@/lib/filters/workout-filter";
 import type { SearchParams } from "@/lib/search-params";
 import { TAG_LABELS } from "@/lib/sync/tag-labels";
@@ -114,6 +115,7 @@ export function appliedFilters(
   if (released) add(released, { released_from: filter.released_from, released_to: filter.released_to });
   if (filter.difficulty) add(`Rated ${filter.difficulty}`, { difficulty: filter.difficulty });
   if (filter.thumb) add(filter.thumb === 1 ? "Thumbs up" : "Thumbs down", { thumb: filter.thumb });
+  if (showsAll(params)) add("Hidden modalities shown", { [HIDE_PARAM]: SHOW_ALL });
   if (filter.q) add(`Matching “${filter.q}”`, { q: undefined });
   return applied;
 }

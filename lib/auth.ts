@@ -6,6 +6,7 @@ import { cache } from "react";
 import { AUTH_OUTAGE_HEADER, isAuthOutage } from "@/lib/auth-outage";
 import type { Database } from "@/lib/database.types";
 import { dbError } from "@/lib/db-error";
+import { parseSlugs } from "@/lib/filters/hidden";
 import { createClient } from "@/lib/supabase/server";
 
 export interface Viewer {
@@ -13,6 +14,7 @@ export interface Viewer {
   email: string | null;
   role: "user" | "admin";
   displayName: string;
+  hiddenModalities: string[];
 }
 
 /** Null when signed out. Throws when Supabase Auth can't say, which the proxy may already have found out. */
@@ -30,7 +32,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   if (!claims) return null;
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("role, display_name")
+    .select("role, display_name, hidden_modalities")
     .eq("id", claims.sub)
     .maybeSingle();
   if (error) throw dbError(error, "Couldn't load the profile");
@@ -39,6 +41,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     email: typeof claims.email === "string" ? claims.email : null,
     role: profile?.role ?? "user",
     displayName: profile?.display_name ?? "You",
+    hiddenModalities: parseSlugs(profile?.hidden_modalities),
   };
 });
 

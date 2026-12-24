@@ -88,7 +88,7 @@ describe("mergePages", () => {
 });
 
 describe("the loaded lists", () => {
-  const info = { search: "", viewerId: "me", status: undefined };
+  const info = { search: "", viewerId: "me", status: undefined, hidden: "" };
   const kept = (first: WorkoutPage, over: Partial<ListInfo> = {}) => {
     return lists.loadedList(lists.keepList({ ...info, ...over }, first));
   };
@@ -110,6 +110,12 @@ describe("the loaded lists", () => {
     kept(page([w6, w5], "05"));
     older("05", [w4], null);
     expect(ids(kept(page([w6, w5], "05"), { viewerId: "you" }))).toEqual(["06", "05"]);
+  });
+
+  it("start over when other modalities are hidden", () => {
+    kept(page([w6, w5], "05"));
+    older("05", [w4], null);
+    expect(ids(kept(page([w6, w5], "05"), { hidden: "dance" }))).toEqual(["06", "05"]);
   });
 
   it("take each page once, for the entry that asked", () => {
@@ -179,7 +185,7 @@ describe("the loaded lists", () => {
     const first = page([d6, d5], "05");
     expect(kept(first, done)?.next).toBe("05");
     older("05", [], null, done.search);
-    expect(lists.shownPage(first, "me", current(done.search)).next).toBeNull();
+    expect(lists.shownPage(first, info, current(done.search)).next).toBeNull();
   });
 
   it("know about a tick that the server's answer is too old for", () => {
@@ -220,7 +226,7 @@ describe("the loaded lists", () => {
     expect(ids(current())).toEqual(["06", "03", "02"]);
     // 05 and 04 are back: continuing would skip 04.
     const after = page([w6, w5], "05");
-    expect(lists.shownPage(after, "me", current())).toBe(after);
+    expect(lists.shownPage(after, info, current())).toBe(after);
     expect(ids(kept(after))).toEqual(["06", "05"]);
     older("05", [w4, w3], "03");
     expect(ids(kept(page([w6, w5], "05")))).toEqual(["06", "05", "04", "03"]);

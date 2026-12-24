@@ -5,7 +5,7 @@ create extension if not exists pgtap with schema extensions;
 truncate public.program_episodes, public.programs, public.workout_tags, public.bulk_action_items, public.bulk_actions,
   public.user_workouts, public.workout_notes, public.comments, public.workouts, public.people, public.tag_aliases,
   public.tags, public.modalities, public.sync_runs cascade;
-select plan(52);
+select plan(57);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'a@example.test'),
@@ -74,6 +74,8 @@ select is(pg_temp.ids('{"release_kind": "program"}'), '15 14', 'release_kind pro
 select is(
   pg_temp.ids('{"release_kind": "all", "modality": "yoga"}'), '12 11 13 15 14', 'release_kind all, and modality; undated last'
 );
+select is(pg_temp.ids('{"exclude_modalities": ["yoga", "no-such"]}'), '08 07 06 05 04 03 02 01', 'excluded modalities');
+select is(pg_temp.ids('{"exclude_modalities": []}'), pg_temp.ids('{}'), 'an empty list excludes nothing');
 select is(pg_temp.ids('{"people": ["gregg"]}'), '12 11 13', 'people');
 select is(pg_temp.ids('{"people": []}'), pg_temp.ids('{}'), 'an empty list filters nothing');
 select is(pg_temp.ids('{"durations": [20]}'), '07 05 03 01', 'durations');
@@ -137,6 +139,10 @@ select is(public.count_workouts('{}'), '{"total": 11, "done": 3}'::jsonb, 'total
 select is(public.count_workouts('{"status": "done"}'), '{"total": 3, "done": 3}'::jsonb, 'count of done');
 select is(public.count_workouts('{"status": "not_done"}'), '{"total": 8, "done": 0}'::jsonb, 'count of not done');
 
+select is(
+  public.count_workouts('{"exclude_modalities": ["strength"]}'), '{"total": 3, "done": 0}'::jsonb, 'count without a modality'
+);
+
 -- Headline figures
 select is(
   public.stats_summary('2024-03-01'),
@@ -171,6 +177,10 @@ select results_eq(
 select results_eq(
   $$select * from public.stats_completion('theme', '{"modality": "strength"}')$$,
   $$values ('(none)', 6, 1), ('Holiday', 1, 1), ('Spooky', 1, 1)$$, 'by a tag kind, untagged rows in one bucket'
+);
+select results_eq(
+  $$select * from public.stats_completion('modality', '{"release_kind": "all", "exclude_modalities": ["yoga"]}')$$,
+  $$values ('Strength', 8, 3)$$, 'an excluded modality has no bucket'
 );
 select is_empty($$select * from public.stats_completion('nonsense')$$, 'an unknown dimension gives nothing');
 select is(
@@ -208,6 +218,10 @@ set local role authenticated;
 select results_eq(
   $$select * from public.stats_release_weeks('2024-01-01', '2024-01-14')$$,
   $$values (date '2024-01-01', 3, 1), (date '2024-01-08', 1, 1)$$, 'released and done per week'
+);
+select results_eq(
+  $$select * from public.stats_release_weeks('2024-01-01', '2024-01-14', '{"exclude_modalities": ["yoga"]}')$$,
+  $$values (date '2024-01-01', 1, 1), (date '2024-01-08', 1, 1)$$, 'without an excluded modality'
 );
 select results_eq(
   $$select * from public.stats_idle_periods()$$,

@@ -34,6 +34,8 @@ export interface ListInfo {
   /** Null for visitors. */
   viewerId: string | null;
   status: WorkoutFilter["status"];
+  /** Slugs of the hidden modalities that the rows leave out, joined by commas. */
+  hidden: string;
 }
 
 interface LoadedList extends WorkoutPage, ListInfo {
@@ -70,8 +72,13 @@ export function mergePages(first: WorkoutPage, loaded: WorkoutPage, status: List
 }
 
 /** What to show for `first`, given what this history entry had loaded. */
-export function shownPage(first: WorkoutPage, viewerId: string | null, loaded: LoadedList | undefined): WorkoutPage {
-  if (!loaded || loaded.viewerId !== viewerId) return first;
+export function shownPage(
+  first: WorkoutPage,
+  { viewerId, hidden }: Pick<ListInfo, "viewerId" | "hidden">,
+  loaded: LoadedList | undefined,
+): WorkoutPage {
+  // Another device or tab can change what is hidden.
+  if (!loaded || loaded.viewerId !== viewerId || loaded.hidden !== hidden) return first;
   if (loaded.first === first) return loaded;
   return loaded.outdated ? first : mergePages(first, loaded, loaded.status);
 }
@@ -118,7 +125,7 @@ export function keepList(info: ListInfo, first: WorkoutPage): string {
   const loaded = lists.get(key);
   const others = [...lists].filter(([k]) => k !== key).slice(1 - MAX_LISTS);
   const kept = {
-    ...shownPage(first, info.viewerId, loaded),
+    ...shownPage(first, info, loaded),
     ...info,
     first,
     outdated: loaded?.first === first && loaded.outdated,

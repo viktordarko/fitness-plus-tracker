@@ -82,6 +82,7 @@ describe("appliedFilters", () => {
       released_to: "2026-11-22",
       difficulty: "easy",
       thumb: "-1",
+      hide: "none",
     };
     const applied = appliedFilters(params, filterFromSearchParams(params), options);
     expect(applied.map((a) => a.label)).toEqual([
@@ -95,6 +96,7 @@ describe("appliedFilters", () => {
       "Released until 22 Nov 2026",
       "Rated easy",
       "Thumbs down",
+      "Hidden modalities shown",
     ]);
   });
 

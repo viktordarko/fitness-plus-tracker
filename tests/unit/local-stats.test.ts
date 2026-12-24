@@ -66,6 +66,7 @@ describe("localCompletion", () => {
     const rows = [{ bucket: "20 min", total: 9, done: 0 }];
     expect(localCompletion(rows, log, "duration", { modality: "yoga" })[0]?.done).toBe(2);
     expect(localCompletion(rows, log, "duration", { people: ["kyle"] })[0]?.done).toBe(0);
+    expect(localCompletion(rows, log, "duration", { exclude_modalities: ["yoga"] })[0]?.done).toBe(1);
   });
 });
 

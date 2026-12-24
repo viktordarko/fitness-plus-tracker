@@ -8,6 +8,7 @@ import { WeekSection } from "@/components/workouts/week-header";
 import { WorkoutRow } from "@/components/workouts/workout-row";
 import { parseWorkoutCursor, withCursor } from "@/lib/cursor";
 import { formatDay, isoWeek, startOfIsoWeek } from "@/lib/dates";
+import { HIDE_PARAM } from "@/lib/filters/hidden";
 import { fromSearch, toSearch } from "@/lib/search-params";
 import { titleStartsWith } from "@/lib/title-match";
 import {
@@ -27,9 +28,11 @@ const LOAD_AHEAD = "0px 0px 1200px";
 /** A connection that hangs would otherwise never offer "Try again". */
 const OLDER_TIMEOUT_MS = 20_000;
 
-async function fetchOlder(search: string, after: string): Promise<OlderWorkouts | null> {
+async function fetchOlder(search: string, after: string, hidden: string): Promise<OlderWorkouts | null> {
+  const params = new URLSearchParams(withCursor(search, after));
+  if (hidden) params.set(HIDE_PARAM, hidden);
   try {
-    const response = await fetch(`/api/workouts?${withCursor(search, after)}`, {
+    const response = await fetch(`/api/workouts?${params}`, {
       signal: AbortSignal.timeout(OLDER_TIMEOUT_MS),
     });
     return response.ok ? ((await response.json()) as OlderWorkouts) : null;
@@ -39,15 +42,15 @@ async function fetchOlder(search: string, after: string): Promise<OlderWorkouts 
 }
 
 /** Older rows join the list as the reader nears its end. Without JavaScript, the link opens them as a page. */
-export function WorkoutList({ first, search, viewerId, status }: ListInfo & { first: WorkoutPage }) {
+export function WorkoutList({ first, search, viewerId, status, hidden }: ListInfo & { first: WorkoutPage }) {
   const router = useRouter();
   // In state, because on Back the browser is at the other entry before React has replaced this list.
   const [key, setKey] = useState(() => listKey(search));
-  const { rows, next } = shownPage(first, viewerId, useLoadedList(key));
+  const { rows, next } = shownPage(first, { viewerId, hidden }, useLoadedList(key));
   useLayoutEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- a link's history entry exists only after the commit
-    setKey(keepList({ search, viewerId, status }, first));
-  }, [search, viewerId, status, first]);
+    setKey(keepList({ search, viewerId, status, hidden }, first));
+  }, [search, viewerId, status, hidden, first]);
 
   const [request, setRequest] = useState<{ key: string; after: string; failed: boolean } | null>(null);
   const current = request?.key === key && request.after === next ? request : null;
@@ -60,7 +63,7 @@ export function WorkoutList({ first, search, viewerId, status }: ListInfo & { fi
     const sent = { key, after: next, failed: false };
     setRequest(sent);
     const addRows = startOlder(key, next);
-    const page = await fetchOlder(search, next);
+    const page = await fetchOlder(search, next, hidden);
     const shown = list.current?.querySelectorAll("li").length ?? 0;
     const linkHadFocus = end.current?.contains(document.activeElement);
     // Anything but an answer for this list waits for a tap, so that it can't ask over and over.
@@ -147,7 +150,7 @@ function Weeks({
   search,
   viewerId,
   status,
-}: ListInfo & { rows: ListedWorkout[]; /** No older rows follow. */ complete: boolean }) {
+}: Omit<ListInfo, "hidden"> & { rows: ListedWorkout[]; /** No older rows follow. */ complete: boolean }) {
   const groups = groupByWeek(rows.filter((w) => isListed(w, status)));
   // A week's count is exact only when neither end of the list cuts the week off.
   const start = parseWorkoutCursor(new URLSearchParams(search).get("after") ?? undefined);

@@ -186,7 +186,7 @@ grant select, insert, update, delete on table
   public.user_workouts, public.workout_notes, public.comments, public.bulk_actions, public.bulk_action_items
 to authenticated;
 -- Not the whole row: nobody may change their own role.
-grant update (display_name) on table public.profiles to authenticated;
+grant update (display_name, hidden_modalities) on table public.profiles to authenticated;
 
 grant select on table
   public.modalities, public.people, public.tags, public.workouts, public.workout_tags, public.programs,

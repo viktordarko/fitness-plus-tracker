@@ -14,6 +14,7 @@ Anyone can look around. An account (by invitation) stores your log in the databa
 | Catalog, search, programs  | Yes                  | Yes                        |
 | Ticks, ratings, notes      | In this browser only | In Postgres, on any device |
 | Stats                      | From this browser    | Yes, by tag too            |
+| Hide modalities            | In this browser only | On any device              |
 | Bulk check-off with undo   | No                   | Yes                        |
 | Edit the catalog, run sync | No                   | Admins                     |
 

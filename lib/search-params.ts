@@ -16,3 +16,8 @@ export function fromSearch(search: URLSearchParams): SearchParams {
     }),
   );
 }
+
+/** The distinct values of a param that repeats, holds commas, or is missing. */
+export const listParam = (value: string | string[] | undefined): string[] => [
+  ...new Set((Array.isArray(value) ? value : value ? value.split(",") : []).map((v) => v.trim()).filter(Boolean)),
+];

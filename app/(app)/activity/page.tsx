@@ -1,3 +1,4 @@
+import { ListTodoIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { Fragment, Suspense, type ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
@@ -24,13 +25,29 @@ export default function ActivityPage() {
   return (
     <>
       <ViewerCheck />
-      <PageTitle>Activity</PageTitle>
+      <div className="flex min-h-8 items-center justify-between gap-3">
+        <PageTitle>Activity</PageTitle>
+        <Suspense>
+          <BulkLink />
+        </Suspense>
+      </div>
       <Section title="Bulk changes" id="bulk-changes">
         <Suspense fallback={<ActionsSkeleton />}>
           <Actions />
         </Suspense>
       </Section>
     </>
+  );
+}
+
+async function BulkLink() {
+  if (!(await getViewer())) return null;
+  return (
+    // The margin keeps the row's height, or the page would move when the button arrives.
+    <ButtonLink href="/workouts/bulk" size="sm" variant="outline" className="max-sm:-my-1.5 max-sm:h-11">
+      <ListTodoIcon data-icon="inline-start" strokeWidth={1.75} />
+      Bulk check-off
+    </ButtonLink>
   );
 }
 
@@ -118,7 +135,7 @@ async function Actions() {
     return (
       <EmptyState
         title="No bulk changes yet"
-        description="Bulk check-offs show up here, newest first, and the latest one can be undone."
+        description="Mark a whole series done at once with Bulk check-off. Each change shows up here, and the latest one can be undone."
       />
     );
   }

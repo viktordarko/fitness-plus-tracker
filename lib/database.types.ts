@@ -245,6 +245,7 @@ export type Database = {
         Row: {
           created_at: string;
           display_name: string | null;
+          hidden_modalities: string[];
           id: string;
           role: Database["public"]["Enums"]["app_role"];
           updated_at: string;
@@ -253,6 +254,7 @@ export type Database = {
         Insert: {
           created_at?: string;
           display_name?: string | null;
+          hidden_modalities?: string[];
           id: string;
           role?: Database["public"]["Enums"]["app_role"];
           updated_at?: string;
@@ -260,6 +262,7 @@ export type Database = {
         Update: {
           created_at?: string;
           display_name?: string | null;
+          hidden_modalities?: string[];
           id?: string;
           role?: Database["public"]["Enums"]["app_role"];
           updated_at?: string;

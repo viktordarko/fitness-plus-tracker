@@ -1,24 +1,30 @@
-import { ListTodoIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Form from "next/form";
+import Link from "next/link";
 import { cache, Suspense } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { FilterChip } from "@/components/filter-chip";
 import { FilterStrip, FilterStripSelect, FilterStripSubmit } from "@/components/filter-strip";
 import { PageTitle } from "@/components/page-title";
+import { textLink } from "@/components/text-link";
 import { ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ViewerCheck } from "@/components/viewer-check";
+import { HideButton } from "@/components/workouts/hide-button";
 import { WorkoutRowSkeleton } from "@/components/workouts/workout-row-skeleton";
 import { getViewer } from "@/lib/auth";
 import { parseWorkoutCursor } from "@/lib/cursor";
 import type { Json } from "@/lib/database.types";
 import { dbError } from "@/lib/db-error";
-import { appliedFilters, hrefWithout, stripPerson, type FilterOptions } from "@/lib/filters/applied";
+import { appliedFilters, hrefWithout, stripPerson } from "@/lib/filters/applied";
+import { HIDE_PARAM, SHOW_ALL, showsAll, withoutHidden } from "@/lib/filters/hidden";
+import { filterOptions, modalityChoices } from "@/lib/filters/options";
 import { catalogOnly, filterFromSearchParams, type WorkoutFilter } from "@/lib/filters/workout-filter";
 import { formatCount } from "@/lib/format";
+import { savedHidden } from "@/lib/hidden-modalities";
 import { toSearch } from "@/lib/search-params";
-import { catalogClient, createVisitorClient } from "@/lib/supabase/catalog";
+import { catalogClient } from "@/lib/supabase/catalog";
+import { cn } from "@/lib/utils";
 import { loadWorkoutPage } from "@/lib/workout-page";
 import { SearchField } from "./search-field";
 import { KeptWorkoutList, WorkoutList } from "./workout-list";
@@ -50,9 +56,12 @@ export default function WorkoutsPage({ searchParams }: PageProps<"/workouts">) {
             </Suspense>
           </p>
           <Suspense>
-            <BulkLink searchParams={searchParams} />
+            <HideControl searchParams={searchParams} />
           </Suspense>
         </div>
+        <Suspense>
+          <BulkHint searchParams={searchParams} />
+        </Suspense>
         <Suspense
           fallback={
             <Suspense fallback={<ListSkeleton />}>
@@ -70,8 +79,10 @@ export default function WorkoutsPage({ searchParams }: PageProps<"/workouts">) {
 }
 
 async function listFilter(searchParams: Params): Promise<WorkoutFilter> {
-  const filter = filterFromSearchParams(await searchParams);
-  return (await getViewer()) ? filter : catalogOnly(filter);
+  const params = await searchParams;
+  const viewer = await getViewer();
+  const filter = filterFromSearchParams(params);
+  return withoutHidden(viewer ? filter : catalogOnly(filter), showsAll(params) ? [] : await savedHidden(viewer));
 }
 
 /** Takes the filter as a JSON string so cache() can match it and both counts share one query. */
@@ -103,23 +114,30 @@ async function DoneCount({ searchParams }: { searchParams: Params }) {
   );
 }
 
-async function BulkLink({ searchParams }: { searchParams: Params }) {
-  if (!(await getViewer())) return null;
-  const { modality, people } = await listFilter(searchParams);
-  const params = new URLSearchParams();
-  if (modality) params.set("modality", modality);
-  if (people) params.set("people", people.join(","));
+async function HideControl({ searchParams }: { searchParams: Params }) {
+  const params = await searchParams;
   return (
-    <ButtonLink
-      href={params.size ? `/workouts/bulk?${params}` : "/workouts/bulk"}
-      size="sm"
-      variant="outline"
+    <HideButton
+      showAllHref={hrefWithout("/workouts", { ...params, [HIDE_PARAM]: SHOW_ALL }, [])}
+      hideAgainHref={showsAll(params) ? hrefWithout("/workouts", params, [HIDE_PARAM]) : undefined}
       // The margin keeps the row's height, or the list would move when the button arrives.
-      className="ml-auto max-sm:-my-1.5 max-sm:h-11"
-    >
-      <ListTodoIcon data-icon="inline-start" strokeWidth={1.75} />
-      Bulk check-off
-    </ButtonLink>
+      className="ml-auto max-sm:-my-1.5"
+    />
+  );
+}
+
+/** Only for members who haven't started: afterwards a bulk change is rare, and Activity has it. */
+async function BulkHint({ searchParams }: { searchParams: Params }) {
+  if (!(await getViewer()) || Object.keys(filterFromSearchParams(await searchParams)).length > 0) return null;
+  const { total, done } = await counts(searchParams);
+  if (total === 0 || done > 0) return null;
+  return (
+    <p className="mt-1 text-[0.84375rem] leading-snug text-muted-foreground">
+      Done some before?{" "}
+      <Link href="/workouts/bulk" className={cn(textLink, "max-sm:tap-target")}>
+        Check off a whole series at once
+      </Link>
+    </p>
   );
 }
 
@@ -127,11 +145,7 @@ async function Filters({ searchParams }: { searchParams: Params }) {
   const viewer = await getViewer();
   const params = await searchParams;
   const filter = await listFilter(searchParams);
-  // The same for everybody, so members share the visitors' cached copy: every tick renders this again.
-  const { data, error } = await createVisitorClient().rpc("filter_options");
-  if (error) throw dbError(error);
-  const options = data as unknown as FilterOptions;
-  const modalities = options.modalities ?? [];
+  const options = await filterOptions();
   const modality = filter.modality ?? "";
   const person = stripPerson(filter, options) ?? "";
   const status = filter.status ?? "";
@@ -154,10 +168,7 @@ async function Filters({ searchParams }: { searchParams: Params }) {
           name="modality"
           label="Modality"
           defaultValue={modality}
-          options={[
-            { value: "", label: "All modalities", short: "All" },
-            ...modalities.map((m) => ({ value: m.slug, label: m.name, modalitySlug: m.slug })),
-          ]}
+          options={modalityChoices(options, await savedHidden(viewer))}
         />
         <FilterStripSelect
           name="people"
@@ -209,6 +220,7 @@ async function FirstPage({ searchParams }: { searchParams: Params }) {
   const viewer = await getViewer();
   const params = await searchParams;
   const filter = await listFilter(searchParams);
+  const { exclude_modalities: hidden = [], ...chosen } = filter;
   const supabase = await catalogClient(viewer);
   // Null when malformed or rejected: shows the newest workouts.
   const cursor = parseWorkoutCursor(params.after);
@@ -220,11 +232,18 @@ async function FirstPage({ searchParams }: { searchParams: Params }) {
     const search = toSearch(params);
     // Keyed: if two lists shared rows, Chrome would follow one of them and lose the place that Back restored.
     return (
-      <WorkoutList key={search} first={first} search={search} viewerId={viewer?.id ?? null} status={filter.status} />
+      <WorkoutList
+        key={search}
+        first={first}
+        search={search}
+        viewerId={viewer?.id ?? null}
+        status={filter.status}
+        hidden={hidden.join(",")}
+      />
     );
   }
 
-  const filtered = Object.keys(filter).length > 0;
+  const filtered = Object.keys(chosen).length > 0;
   return older ? (
     <EmptyState
       ruled
@@ -239,13 +258,33 @@ async function FirstPage({ searchParams }: { searchParams: Params }) {
   ) : (
     <EmptyState
       ruled
-      title={filtered ? "No workouts match" : "No workouts yet"}
-      description={filtered ? "Nothing in the catalog fits these filters." : "The catalog is empty for now."}
+      title={filtered || hidden.length > 0 ? "No workouts match" : "No workouts yet"}
+      description={
+        hidden.length > 0
+          ? "Nothing fits outside the modalities you hide."
+          : filtered
+            ? "Nothing in the catalog fits these filters."
+            : "The catalog is empty for now."
+      }
       action={
-        filtered && (
-          <ButtonLink href="/workouts" size="sm" variant="outline" className="max-sm:h-11">
-            Clear filters
-          </ButtonLink>
+        (filtered || hidden.length > 0) && (
+          <>
+            {hidden.length > 0 && (
+              <ButtonLink
+                href={hrefWithout("/workouts", { ...params, [HIDE_PARAM]: SHOW_ALL }, [])}
+                size="sm"
+                variant="outline"
+                className="max-sm:h-11"
+              >
+                Include hidden modalities
+              </ButtonLink>
+            )}
+            {filtered && (
+              <ButtonLink href="/workouts" size="sm" variant="outline" className="max-sm:h-11">
+                Clear filters
+              </ButtonLink>
+            )}
+          </>
         )
       }
     />

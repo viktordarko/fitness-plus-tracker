@@ -2,13 +2,11 @@
 
 import { z } from "zod";
 import { isCalendarDate } from "@/lib/cursor";
-import type { SearchParams } from "@/lib/search-params";
+import { SLUG } from "@/lib/filters/hidden";
+import { listParam, type SearchParams } from "@/lib/search-params";
 import { TAG_KINDS } from "@/lib/sync/types";
 
-const slug = z
-  .string()
-  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/)
-  .max(80);
+export const slug = z.string().regex(SLUG).max(80);
 // Stricter than z.iso.date(): Postgres rejects year 0000, which would crash the list.
 const date = z.string().refine(isCalendarDate);
 // Postgres text can't hold a NUL character: ?q=a%00b would fail the query.
@@ -17,6 +15,7 @@ const episode = z.coerce.number().int().min(0).max(100_000);
 
 export const workoutFilterSchema = z.object({
   modality: slug.optional(),
+  exclude_modalities: z.array(slug).max(50).optional(),
   people: z.array(slug).max(50).optional(),
   durations: z.array(z.coerce.number().int().min(1).max(240)).max(20).optional(),
   music: z.array(z.string().min(1).max(80).refine(withoutNul)).max(30).optional(),
@@ -43,10 +42,6 @@ export function catalogOnly(filter: WorkoutFilter): WorkoutFilter {
   return catalog;
 }
 
-const list = (value: string | string[] | undefined) => [
-  ...new Set((Array.isArray(value) ? value : value ? value.split(",") : []).map((v) => v.trim()).filter(Boolean)),
-];
-
 /** Lenient: invalid params are dropped instead of failing the page. */
 export function filterFromSearchParams(params: SearchParams): WorkoutFilter {
   const first = (key: string) => {
@@ -56,21 +51,21 @@ export function filterFromSearchParams(params: SearchParams): WorkoutFilter {
   };
   const tags: Record<string, string[]> = {};
   for (const kind of TAG_KINDS) {
-    const values = list(params[`tag.${kind}`]);
+    const values = listParam(params[`tag.${kind}`]);
     if (values.length) tags[kind] = values;
   }
   const raw = {
     modality: first("modality"),
-    people: list(params.people),
-    durations: list(params.durations),
-    music: list(params.music),
+    people: listParam(params.people),
+    durations: listParam(params.durations),
+    music: listParam(params.music),
     tags,
     release_kind: first("release_kind"),
     released_from: first("released_from"),
     released_to: first("released_to"),
     ep_from: first("ep_from"),
     ep_to: first("ep_to"),
-    exclude_eps: list(params.exclude_eps),
+    exclude_eps: listParam(params.exclude_eps),
     status: first("status"),
     difficulty: first("difficulty"),
     thumb: first("thumb") === undefined ? undefined : Number(first("thumb")),
