@@ -8,14 +8,16 @@ paths:
 
 # UI and design system ("Training log")
 
-- Tokens (colours, radii, fonts, viz palette, modality colours) are defined only in `app/globals.css`: `:root`,
-  the dark `@media` block and `@theme inline`. Components use the semantic utilities (`bg-background`,
+- Tokens (colours, radii, fonts, viz palette, modality colours) are defined only in `app/globals.css`: `:root`, where
+  a colour is `light-dark(<light>, <dark>)`, and `@theme inline`. Components use the semantic utilities (`bg-background`,
   `text-muted-foreground`, `border-field`, `bg-signal`, `bg-viz-seq-2`, ...). No hex, rgb or oklch literals and
-  no arbitrary colour values in components. A new token goes in all three places.
+  no arbitrary colour values in components. A new token goes in both places.
 - Read the "Type and ledger utilities" comment in `app/globals.css` before adding styles: `font-display`,
   `rule-top`, `meta-dots`, `sticky-under-header`, `focus-ring`, `focus-ring-inset`, `focus-outline`,
   `focus-outline-inset`, `tap-target`, `forced-on`, `page-gutter-x`, `page-bleed-x`, `sticky-save-bar`. Reuse
   them instead of rebuilding them from raw utilities.
+- Font sizes are in rem (`text-sm`, `text-[0.8125rem]`), never px, so text follows the reader's browser font size. So
+  are the boxes sized around text. Only the release calendar's axis labels are px: they sit in fixed cells.
 - Focus is always `focus-ring` or `focus-ring-inset` (ink outline). Never `ring-*` halos, never the signal orange.
 - Dark mode follows `prefers-color-scheme` only: no `.dark` class, no theme toggle.
 - `cn` (the `cn` package, a drop-in for clsx + tailwind-merge) drops a `leading-*` that comes before a `text-*`

@@ -13,3 +13,14 @@ export function rebaseForm<T extends object>(current: T, sent: T, fresh: T): T {
   }
   return next;
 }
+
+/** Null unless the text is a JSON object. The server checks the values. */
+export function parseAttrs(text: string): Record<string, string | number | boolean> | null {
+  try {
+    const value: unknown = JSON.parse(text || "{}");
+    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+    return value as Record<string, string | number | boolean>;
+  } catch {
+    return null;
+  }
+}

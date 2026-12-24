@@ -39,7 +39,7 @@ export function EpisodeBib({ modalitySlug, episode, durationMin, artworkUrl, cla
           className="absolute inset-x-0 top-1 h-[calc(100%-4px)] w-full object-cover"
         />
       ) : hasEpisode || durationMin ? (
-        <span className="pt-1 font-display text-[23px] leading-none">
+        <span className="pt-1 font-display text-[1.4375rem] leading-none">
           {hasEpisode ? (
             <>
               <span className="sr-only">Episode </span>
@@ -50,7 +50,7 @@ export function EpisodeBib({ modalitySlug, episode, durationMin, artworkUrl, cla
           )}
         </span>
       ) : (
-        <ModalityIcon slug={modalitySlug} className="mt-1 size-[22px] text-(--mod)" />
+        <ModalityIcon slug={modalitySlug} className="mt-1 size-5.5 text-(--mod)" />
       )}
     </span>
   );

@@ -47,13 +47,13 @@ function TabBar({ pathname }: { pathname: string | null }) {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex h-full flex-col items-center justify-center gap-[3px] rounded-sm text-[11px] leading-none focus-ring-inset",
+                  "relative flex h-full flex-col items-center justify-center gap-0.75 rounded-sm text-[0.6875rem] leading-none focus-ring-inset",
                   active
                     ? "font-semibold text-foreground before:absolute before:-top-px before:left-1/2 before:h-0.5 before:w-7 before:-translate-x-1/2 before:border-t-2 before:border-foreground"
                     : "font-medium text-muted-foreground",
                 )}
               >
-                <Icon className="size-[23px]" strokeWidth={1.75} aria-hidden />
+                <Icon className="size-5.75" strokeWidth={1.75} aria-hidden />
                 {label}
               </Link>
             </li>

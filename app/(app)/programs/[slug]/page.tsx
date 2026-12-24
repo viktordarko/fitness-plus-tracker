@@ -13,6 +13,7 @@ import { WeekSection } from "@/components/workouts/week-header";
 import { WorkoutRow } from "@/components/workouts/workout-row";
 import { WorkoutRowSkeleton } from "@/components/workouts/workout-row-skeleton";
 import { getViewer } from "@/lib/auth";
+import { dbError } from "@/lib/db-error";
 import { catalogClient, createVisitorClient } from "@/lib/supabase/catalog";
 import { titleMentions, titleStartsWith } from "@/lib/title-match";
 import { workoutFacts } from "@/lib/workout-facts";
@@ -41,9 +42,9 @@ export default function ProgramPage({ params }: PageProps<"/programs/[slug]">) {
 function ProgramSkeleton() {
   return (
     <div aria-hidden className="flex flex-col">
-      <Skeleton className="mt-[22px] h-3 w-40" />
+      <Skeleton className="mt-5.5 h-3 w-40" />
       <Skeleton className="mt-3 h-10 w-4/5" />
-      <Skeleton className="mt-5 h-[68px] w-full" />
+      <Skeleton className="mt-5 h-17 w-full" />
       <WorkoutRowSkeleton rows={4} className="mt-7 rule-top" />
     </div>
   );
@@ -63,7 +64,7 @@ async function Program({ params }: { params: PageProps<"/programs/[slug]">["para
     .eq("slug", slug)
     .eq("program_episodes.workouts.archived", false)
     .maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   if (!program) notFound();
 
   const episodes = [...program.program_episodes].sort((a, b) => a.position - b.position);
@@ -81,8 +82,8 @@ async function Program({ params }: { params: PageProps<"/programs/[slug]">["para
 
   return (
     <>
-      <header className="mt-[22px] flex flex-col">
-        <p className="meta-dots flex min-w-0 items-center text-[13px] text-muted-foreground tabular-nums">
+      <header className="mt-5.5 flex flex-col">
+        <p className="meta-dots flex min-w-0 items-center text-[0.8125rem] text-muted-foreground tabular-nums">
           {program.modalities ? (
             <ModalityMark
               slug={program.modalities.slug}
@@ -98,7 +99,7 @@ async function Program({ params }: { params: PageProps<"/programs/[slug]">["para
               : "Episodes not listed yet"}
           </span>
         </p>
-        <h1 className="mt-2.5 font-display text-[40px] leading-[0.94] tracking-[-0.004em] text-balance sm:text-[46px]">
+        <h1 className="mt-2.5 font-display text-[2.5rem] leading-[0.94] tracking-[-0.004em] text-balance sm:text-[2.875rem]">
           {program.name}
         </h1>
         {program.description && (
@@ -116,9 +117,9 @@ async function Program({ params }: { params: PageProps<"/programs/[slug]">["para
               unit={`of ${episodes.length}`}
               caption={
                 viewer ? (
-                  <ProgressBar value={done} max={episodes.length} className="mt-2 w-[120px]" />
+                  <ProgressBar value={done} max={episodes.length} className="mt-2 w-30" />
                 ) : (
-                  <LocalProgressBar ids={ids} className="mt-2 w-[120px]" />
+                  <LocalProgressBar ids={ids} className="mt-2 w-30" />
                 )
               }
             />
@@ -135,7 +136,7 @@ async function Program({ params }: { params: PageProps<"/programs/[slug]">["para
           description="This program's episodes appear here once the catalog lists them."
         />
       ) : (
-        <div className="mt-7 flex flex-col gap-[18px]">
+        <div className="mt-7 flex flex-col gap-4.5">
           {[...weeks.entries()].map(([key, group]) => {
             const rows = group.items;
             const weekDone = rows.filter(isDone).length;

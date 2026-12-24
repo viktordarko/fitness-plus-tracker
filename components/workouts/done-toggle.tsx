@@ -97,13 +97,13 @@ export function DoneCheck({
       }}
       data-pending={pending || undefined}
       className={cn(
-        "flex shrink-0 cursor-pointer items-center justify-center rounded-full border-[1.5px] focus-ring transition-[background-color,border-color] duration-[120ms] data-pending:opacity-70",
+        "flex shrink-0 cursor-pointer items-center justify-center rounded-full border-[1.5px] focus-ring transition-[background-color,border-color] duration-120 data-pending:opacity-70",
         size === "lg" ? "size-14" : "size-11",
         done ? "forced-on border-signal bg-signal text-signal-foreground" : "border-toggle hover:border-foreground",
         className,
       )}
     >
-      {done && <CheckIcon aria-hidden className={size === "lg" ? "size-[26px]" : "size-[21px]"} strokeWidth={3} />}
+      {done && <CheckIcon aria-hidden className={size === "lg" ? "size-6.5" : "size-5.25"} strokeWidth={3} />}
     </button>
   );
 }

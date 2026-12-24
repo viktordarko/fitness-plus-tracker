@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runSync, SyncLockedError, type RunOptions } from "@/lib/sync/run";
 import type { SeaTableColumn, SeaTableContent, SeaTableRow } from "@/lib/sync/seatable-types";
 import type { SourceFetcher } from "@/lib/sync/source";
@@ -46,6 +46,13 @@ const renamed = weekly(
   TWENTY,
   columns.map((c) => (c.name === "Trainer" ? { ...c, name: "Coach" } : c)),
 );
+
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("runSync", () => {
   it("fills an empty catalog and records the run", async () => {
@@ -121,10 +128,12 @@ describe("runSync", () => {
 
   it("records a failed download and lets the next run start", async () => {
     const db = new FakeDb();
-    const offline: SourceFetcher = { fetchBase: () => Promise.reject(new Error("HTTP 503")) };
+    const down = new Error("HTTP 503");
+    const offline: SourceFetcher = { fetchBase: () => Promise.reject(down) };
     const result = await runSync(db.client, offline, { trigger: "cron", mode: "apply" });
     expect(result).toMatchObject({ status: "failed", error: "HTTP 503", counts: { parsed: 0 } });
     expect(db.runs).toMatchObject([{ status: "failed", error: "HTTP 503", counts: null, guard: null }]);
+    expect(console.error).toHaveBeenCalledWith(expect.any(String), down);
     expect((await sync(db, weekly(TWENTY))).status).toBe("succeeded");
   });
 
@@ -141,6 +150,11 @@ describe("runSync", () => {
       warnings: { byCode: { skipped_row: 1 } },
       diff_sample: { writes: [{ kind: "insert", title: "Strength with Kyle" }] },
     });
+    // The log also gets the database error itself.
+    expect(console.error).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ cause: expect.objectContaining({ message: "statement timeout" }) }),
+    );
   });
 
   it("writes the good rows and fails naming the bad one", async () => {
@@ -163,5 +177,6 @@ describe("runSync", () => {
     const result = await sync(db, weekly(TWENTY));
     expect(result).toMatchObject({ status: "failed", error: expect.stringMatching(/^finish sync run/) });
     expect(db.runs).toMatchObject([{ status: "failed", error: expect.stringMatching(/Unicode/), counts: null }]);
+    expect(console.error).toHaveBeenCalledOnce();
   });
 });

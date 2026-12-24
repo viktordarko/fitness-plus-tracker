@@ -31,7 +31,7 @@ function CardTitle({
   ...props
 }: React.ComponentProps<"div"> & { as?: "div" | "h1" | "h2" | "h3" }) {
   return (
-    <Title data-slot="card-title" className={cn("font-display text-[23px] leading-[1.1]", className)} {...props} />
+    <Title data-slot="card-title" className={cn("font-display text-[1.4375rem] leading-[1.1]", className)} {...props} />
   );
 }
 
@@ -39,7 +39,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-description"
-      className={cn("text-[13.5px] leading-snug text-muted-foreground", className)}
+      className={cn("text-[0.84375rem] leading-snug text-muted-foreground", className)}
       {...props}
     />
   );

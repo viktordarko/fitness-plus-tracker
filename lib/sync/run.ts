@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import type { Json } from "../database.types";
+import { dbError } from "../db-error";
 import {
   applyPlan,
   describeRejected,
@@ -69,14 +70,16 @@ export async function runSync(db: Db, fetcher: SourceFetcher, options: RunOption
   try {
     outcome = await execute(db, fetcher, runId, options, report);
   } catch (error) {
+    console.error("Sync failed", error);
     outcome = { status: "failed", error: errorMessage(error) };
   }
   try {
     await finish(db, runId, outcome, report);
   } catch (error) {
+    console.error("Sync run not saved", error);
     // Retry without the details, in case they can't be stored: a run left running blocks the next one.
     outcome = { status: "failed", error: [outcome.error, errorMessage(error)].filter(Boolean).join(" ") };
-    await finish(db, runId, outcome, {}).catch(() => undefined);
+    await finish(db, runId, outcome, {}).catch((retryError) => console.error("Sync run left running", retryError));
   }
   return {
     runId,
@@ -114,7 +117,7 @@ async function acquireLock(db: Db, options: RunOptions): Promise<number> {
     .single();
   if (error) {
     if (error.code === "23505") throw new SyncLockedError();
-    throw new Error(`start sync run: ${error.message}`);
+    throw dbError(error, "start sync run");
   }
   return data.id;
 }
@@ -134,7 +137,7 @@ async function finish(db: Db, runId: number, outcome: Outcome, report: Report) {
       finished_at: new Date().toISOString(),
     })
     .eq("id", runId);
-  if (error) throw new Error(`finish sync run: ${error.message}`);
+  if (error) throw dbError(error, "finish sync run");
 }
 
 async function execute(

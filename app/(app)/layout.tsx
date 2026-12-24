@@ -30,7 +30,7 @@ async function VisitorNotice() {
   return (
     <>
       <LayoutViewer id={null} />
-      <p className="rounded-lg border bg-card px-3 py-2 text-[13.5px] leading-snug text-muted-foreground">
+      <p className="rounded-lg border bg-card px-3 py-2 text-[0.84375rem] leading-snug text-muted-foreground">
         <b className="font-semibold text-foreground">You&apos;re not signed in.</b> What you tick, rate or write stays
         in this browser only, and is lost when its data is cleared.
       </p>
@@ -93,7 +93,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="sticky top-0 z-40 bg-background pt-[env(safe-area-inset-top)]">
-        <nav className="mx-auto flex h-[calc(var(--app-header-h)-1px)] w-full max-w-5xl items-center gap-9 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(var(--page-gutter),env(safe-area-inset-left))] sm:pr-[max(1.25rem,env(safe-area-inset-right))]">
+        <nav className="mx-auto flex h-[calc(var(--app-header-h)-1px)] w-full max-w-5xl items-center gap-4 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(var(--page-gutter),env(safe-area-inset-left))] sm:pr-[max(1.25rem,env(safe-area-inset-right))] lg:gap-9">
           <Wordmark href="/workouts" />
           <HeaderNav className="hidden sm:flex" />
           <div className="ml-auto flex h-full items-center">

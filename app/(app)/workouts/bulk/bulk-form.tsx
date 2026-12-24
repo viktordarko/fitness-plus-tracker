@@ -49,7 +49,7 @@ function Field({
       <Label htmlFor={id}>{label}</Label>
       {children}
       {error && (
-        <p id={`${id}-error`} className="text-[13.5px] leading-snug text-destructive">
+        <p id={`${id}-error`} className="text-[0.84375rem] leading-snug text-destructive">
           {error}
         </p>
       )}
@@ -200,7 +200,7 @@ export function BulkForm({
 
   const p = currentPreview?.data;
   return (
-    <div className={cn("flex flex-col gap-[30px]", className)}>
+    <div className={cn("flex flex-col gap-7.5", className)}>
       <Section title="Action" id="bulk-action">
         <fieldset className="min-w-0">
           <legend className="sr-only">Action</legend>
@@ -210,7 +210,7 @@ export function BulkForm({
                 key={value}
                 pressed={op === value}
                 onClick={() => setOp(value)}
-                className="flex-1 px-5 text-[14.5px] sm:flex-none"
+                className="flex-1 px-5 text-[0.90625rem] sm:flex-none"
               >
                 {value === "mark_done" ? "Mark done" : "Mark not done"}
               </SegmentedControlItem>
@@ -251,7 +251,7 @@ export function BulkForm({
         </Field>
 
         <fieldset ref={trainersGroup} tabIndex={-1} className="mt-1 flex min-w-0 flex-col gap-2 rounded-lg focus-ring">
-          <legend className="mb-2 text-[13px] leading-none font-medium">
+          <legend className="mb-2 text-[0.8125rem] leading-none font-medium">
             Trainers {people.length === 0 && <span className="font-normal text-muted-foreground">(all)</span>}
           </legend>
           {!modality && (
@@ -331,7 +331,7 @@ export function BulkForm({
           className="mt-1"
           error={excludeError}
           hint={
-            <p id="exclude-hint" className="text-[12.5px] leading-snug text-muted-foreground">
+            <p id="exclude-hint" className="text-[0.78125rem] leading-snug text-muted-foreground">
               Skip the ones you haven&apos;t done; you can also unmark them one by one afterwards.
             </p>
           }
@@ -362,7 +362,7 @@ export function BulkForm({
             </span>
           </p>
           {p.people_count > 1 && !people.length && (
-            <p className="flex items-start gap-2 text-[13.5px] leading-snug">
+            <p className="flex items-start gap-2 text-[0.84375rem] leading-snug">
               <TriangleAlertIcon
                 aria-hidden
                 className="mt-px size-4 shrink-0 text-muted-foreground"
@@ -393,10 +393,10 @@ export function BulkForm({
                   return (
                     <tr key={row.person ?? "-"}>
                       <td className="py-2.5 align-top">
-                        <span className="block text-[14.5px] leading-snug font-semibold">
+                        <span className="block text-[0.90625rem] leading-snug font-semibold">
                           {row.person ?? "No trainer"}
                         </span>
-                        {dates && <span className="mt-0.5 block text-[12.5px] text-muted-foreground">{dates}</span>}
+                        {dates && <span className="mt-0.5 block text-[0.78125rem] text-muted-foreground">{dates}</span>}
                       </td>
                       <td className="py-2.5 pl-3 align-top text-sm whitespace-nowrap">
                         {row.ep_min !== null ? (
@@ -408,7 +408,7 @@ export function BulkForm({
                         )}
                       </td>
                       <td className="py-2 pl-3 text-right align-top">
-                        <span className="font-display text-[22px] leading-none">{row.to_change}</span>
+                        <span className="font-display text-[1.375rem] leading-none">{row.to_change}</span>
                       </td>
                     </tr>
                   );

@@ -145,8 +145,8 @@ export function TagRow({ kind, tag, datalistId }: { kind: TagKind; tag: TagRowDa
           </form>
 
           <div className="flex flex-col gap-2">
-            <p className="text-[13px] leading-none font-medium">Aliases</p>
-            <p className="text-[12.5px] leading-snug text-muted-foreground">
+            <p className="text-[0.8125rem] leading-none font-medium">Aliases</p>
+            <p className="text-[0.78125rem] leading-snug text-muted-foreground">
               Source spellings that map here besides <code className={inlineCode}>{tag.slug}</code>. Changes apply as
               the sync reads each source row.
             </p>

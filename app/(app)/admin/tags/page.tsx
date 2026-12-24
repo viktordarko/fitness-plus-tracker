@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { requireAdmin } from "@/lib/auth";
+import { dbError } from "@/lib/db-error";
 import { createClient } from "@/lib/supabase/server";
 import { TAG_LABELS } from "@/lib/sync/tag-labels";
 import { TAG_KINDS, type TagKind } from "@/lib/sync/types";
@@ -49,7 +50,7 @@ async function Tags({ searchParams }: { searchParams: PageProps<"/admin/tags">["
     .eq("kind", kind)
     .order("label")
     .limit(1000);
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
 
   const all = data.map((t) => ({
     id: t.id,

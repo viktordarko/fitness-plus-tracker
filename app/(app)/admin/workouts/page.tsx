@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { requireAdmin } from "@/lib/auth";
 import { formatDay } from "@/lib/dates";
+import { dbError } from "@/lib/db-error";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { AdminHeader, ledgerList, ListSkeleton, rowLink, rowMeta, rowTitle } from "../admin-ui";
@@ -80,7 +81,7 @@ async function Results({ searchParams }: { searchParams: Params }) {
   if (view === "no_details") query = query.is("description", null).eq("detail_sections", "[]");
   if (view === "no_apple_id") query = query.is("apple_id", null);
   const { data: rows, error } = await query.order("release_date", { ascending: false, nullsFirst: false }).order("id");
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
 
   return (
     <div className="flex flex-col gap-4">
@@ -155,7 +156,9 @@ async function Results({ searchParams }: { searchParams: Params }) {
         <EmptyState ruled title="Nothing found" description="Try other words, or another view." />
       )}
       {rows?.length === 100 && (
-        <p className="text-[12.5px] text-muted-foreground">Showing the first 100. Narrow the search to see others.</p>
+        <p className="text-[0.78125rem] text-muted-foreground">
+          Showing the first 100. Narrow the search to see others.
+        </p>
       )}
     </div>
   );

@@ -13,7 +13,7 @@ export function FilterChip({ href, children }: { href: string; children: string 
       href={href}
       className={cn(
         badgeVariants({ variant: "secondary" }),
-        "h-[26px] max-w-full justify-start text-[13px] max-sm:tap-target max-sm:overflow-visible",
+        "h-6.5 max-w-full justify-start text-[0.8125rem] max-sm:tap-target max-sm:overflow-visible",
       )}
     >
       <span className="min-w-0 truncate">{children}</span>

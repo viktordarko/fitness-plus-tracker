@@ -13,7 +13,7 @@ export default function AboutPage() {
         <BackLink href="/" className="mb-1.5">
           Back
         </BackLink>
-        <h1 className="font-display text-[34px] leading-none">About</h1>
+        <h1 className="font-display text-[2.125rem] leading-none">About</h1>
         <p className="text-base leading-[1.55] text-pretty">
           A personal tracker for Apple Fitness+: mark what you&apos;ve done, keep private notes, rate workouts and see
           which episodes or release weeks you&apos;re missing. Without an account, all of that stays in your browser.
@@ -26,13 +26,13 @@ export default function AboutPage() {
           date by their maintainer by hand every week. Thank you for that work. This app syncs from them at most once a
           week (plus manual refreshes), cleans the data up, and never republishes the exports.
         </p>
-        <ul className="flex flex-col divide-y border-y text-[14.5px]">
+        <ul className="flex flex-col divide-y border-y text-[0.90625rem]">
           {Object.values(SEATABLE_SOURCES).map((s) => (
             <li key={s.token} className="flex items-baseline justify-between gap-3 py-2.5">
               <a className={textLink} href={s.url} target="_blank" rel="noreferrer">
                 {s.label}
               </a>
-              <span className="text-[13px] text-muted-foreground">SeaTable</span>
+              <span className="text-[0.8125rem] text-muted-foreground">SeaTable</span>
             </li>
           ))}
         </ul>

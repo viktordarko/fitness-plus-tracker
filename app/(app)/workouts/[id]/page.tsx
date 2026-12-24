@@ -17,6 +17,7 @@ import { DoneLog } from "@/components/workouts/done-log";
 import { LocalNote, NoteEditor, RatingControls, type Note } from "@/components/workouts/workout-feedback";
 import { getViewer } from "@/lib/auth";
 import { formatDay, isoWeek } from "@/lib/dates";
+import { dbError } from "@/lib/db-error";
 import { modalityStyle } from "@/lib/modality";
 import { catalogClient, createVisitorClient } from "@/lib/supabase/catalog";
 import { createClient } from "@/lib/supabase/server";
@@ -59,7 +60,7 @@ async function noteOn(workoutId: string): Promise<Note | null> {
     .select("body, updated_at")
     .eq("workout_id", workoutId)
     .maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   return data && { body: data.body, updatedAt: data.updated_at };
 }
 
@@ -79,7 +80,7 @@ async function Workout({ params }: { params: PageProps<"/workouts/[id]">["params
       .maybeSingle(),
     viewer && noteOn(id),
   ]);
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   if (!w) notFound();
 
   const tagsByKind = new Map<TagKind, string[]>();
@@ -120,7 +121,7 @@ async function Workout({ params }: { params: PageProps<"/workouts/[id]">["params
   const hasAbout = Boolean(w.description || w.format_summary || details.length || tagRows.length || w.source_notes);
 
   const credit = (
-    <p className="text-[12.5px] leading-[1.45] text-muted-foreground">
+    <p className="text-[0.78125rem] leading-[1.45] text-muted-foreground">
       {w.source === "seatable" ? (
         <>
           Catalog data from the community Fitness+ database.{" "}
@@ -139,16 +140,16 @@ async function Workout({ params }: { params: PageProps<"/workouts/[id]">["params
       {w.artwork_url && (
         <div
           style={modalityStyle(modalitySlug)}
-          className="relative mt-5 w-full max-w-[392px] overflow-hidden rounded-lg bg-muted pt-1 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-(--mod)"
+          className="relative mt-5 w-full max-w-98 overflow-hidden rounded-lg bg-muted pt-1 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-(--mod)"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={w.artwork_url} alt="" className="block aspect-video w-full object-cover object-top" />
         </div>
       )}
 
-      <header className={w.artwork_url ? "mt-5" : "mt-[22px]"}>
+      <header className={w.artwork_url ? "mt-5" : "mt-5.5"}>
         {(w.modalities || week) && (
-          <p className="meta-dots mb-2.5 flex items-center text-[13px] text-muted-foreground tabular-nums">
+          <p className="meta-dots mb-2.5 flex items-center text-[0.8125rem] text-muted-foreground tabular-nums">
             {w.modalities && (
               <ModalityMark slug={modalitySlug} name={w.modalities.name} className="font-semibold text-foreground" />
             )}
@@ -159,7 +160,7 @@ async function Workout({ params }: { params: PageProps<"/workouts/[id]">["params
             )}
           </p>
         )}
-        <h1 className="font-display text-[46px] leading-[0.94] tracking-[-0.004em] text-balance">
+        <h1 className="font-display text-[2.875rem] leading-[0.94] tracking-[-0.004em] text-balance">
           {/* Program episode titles end in " • <program name>"; the "Part of" line below already names it. */}
           {w.program_episodes.length > 0 ? w.title.replace(/ • .*$/, "") : w.title}
         </h1>
@@ -178,7 +179,7 @@ async function Workout({ params }: { params: PageProps<"/workouts/[id]">["params
       {(aux.length > 0 || badges.length > 0) && (
         <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
           {aux.length > 0 && (
-            <p className="meta-dots text-[13px] text-muted-foreground tabular-nums">
+            <p className="meta-dots text-[0.8125rem] text-muted-foreground tabular-nums">
               {aux.map((part) => (
                 <span key={part}>{part}</span>
               ))}
@@ -196,7 +197,7 @@ async function Workout({ params }: { params: PageProps<"/workouts/[id]">["params
       />
 
       {(w.link_url || w.playlist_url) && (
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex flex-wrap gap-2">
           {w.link_url && (
             <ButtonLink
               href={w.link_url}
@@ -219,7 +220,7 @@ async function Workout({ params }: { params: PageProps<"/workouts/[id]">["params
       )}
 
       {w.program_episodes.length > 0 && (
-        <div className="mt-4 flex flex-col gap-1 text-[13.5px] leading-normal text-muted-foreground">
+        <div className="mt-4 flex flex-col gap-1 text-[0.84375rem] leading-normal text-muted-foreground">
           {w.program_episodes.map((pe) => (
             <p key={`${pe.programs?.slug}:${pe.position}`}>
               Part of{" "}
@@ -237,7 +238,7 @@ async function Workout({ params }: { params: PageProps<"/workouts/[id]">["params
         </div>
       )}
 
-      <Section title="Your log" id="your-log" className="mt-[30px]">
+      <Section title="Your log" id="your-log" className="mt-7.5">
         <div className="mt-0.5">
           <RatingControls
             workoutId={w.id}
@@ -259,29 +260,29 @@ async function Workout({ params }: { params: PageProps<"/workouts/[id]">["params
       </Section>
 
       {hasAbout ? (
-        <Section title="About this workout" id="about-workout" className="mt-[30px]">
+        <Section title="About this workout" id="about-workout" className="mt-7.5">
           {w.description && <p className="text-base leading-[1.55] text-pretty whitespace-pre-line">{w.description}</p>}
           {w.format_summary && (
             <section className="mt-2 flex flex-col gap-1">
               <h3 className="text-sm font-semibold">Format</h3>
-              <p className="text-[15px] leading-[1.55] text-pretty whitespace-pre-line">{w.format_summary}</p>
+              <p className="text-[0.9375rem] leading-[1.55] text-pretty whitespace-pre-line">{w.format_summary}</p>
             </section>
           )}
           {details.map((d) => (
             <section key={d.label} className="mt-2 flex flex-col gap-1">
               <h3 className="text-sm font-semibold">{d.label}</h3>
-              <p className="text-[15px] leading-[1.55] text-pretty whitespace-pre-line">{d.body}</p>
+              <p className="text-[0.9375rem] leading-[1.55] text-pretty whitespace-pre-line">{d.body}</p>
             </section>
           ))}
 
           {tagRows.length > 0 && (
-            <dl className="mt-2 grid grid-cols-[92px_minmax(0,1fr)] gap-x-2 gap-y-2.5 text-[13.5px]">
+            <dl className="mt-2 grid grid-cols-[5.75rem_minmax(0,1fr)] gap-x-2 gap-y-2.5 text-[0.84375rem]">
               {tagRows.map(([kind, labels]) => (
                 <div key={kind} className="contents">
                   <dt className="pt-1 text-muted-foreground">{TAG_LABELS[kind]}</dt>
                   <dd className="flex flex-wrap gap-1.5">
                     {labels.sort().map((label) => (
-                      <Badge key={label} variant="secondary" className="h-[26px] text-[13px]">
+                      <Badge key={label} variant="secondary" className="h-6.5 text-[0.8125rem]">
                         {label}
                       </Badge>
                     ))}
@@ -292,14 +293,14 @@ async function Workout({ params }: { params: PageProps<"/workouts/[id]">["params
           )}
 
           {w.source_notes && (
-            <p className="mt-2 text-[13.5px] leading-normal whitespace-pre-line text-muted-foreground">
+            <p className="mt-2 text-[0.84375rem] leading-normal whitespace-pre-line text-muted-foreground">
               <span className="font-medium text-foreground">Source note:</span> {w.source_notes}
             </p>
           )}
           <div className="mt-3">{credit}</div>
         </Section>
       ) : (
-        <div className="mt-[30px] border-t pt-3">{credit}</div>
+        <div className="mt-7.5 border-t pt-3">{credit}</div>
       )}
     </article>
   );
@@ -308,10 +309,10 @@ async function Workout({ params }: { params: PageProps<"/workouts/[id]">["params
 function WorkoutSkeleton() {
   return (
     <div aria-hidden className="flex flex-col">
-      <Skeleton className="mt-[22px] h-3.5 w-40" />
+      <Skeleton className="mt-5.5 h-3.5 w-40" />
       <Skeleton className="mt-3 h-10 w-4/5" />
       <Skeleton className="mt-2 h-10 w-1/2" />
-      <div className="mt-5 h-[68px] border-b rule-top" />
+      <div className="mt-5 h-17 border-b rule-top" />
       <div className="mt-6 flex items-center gap-3.5">
         <Skeleton className="size-14 rounded-full" />
         <Skeleton className="h-4 w-28" />

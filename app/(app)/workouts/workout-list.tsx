@@ -24,10 +24,14 @@ import {
 
 /** Starts loading about a phone screen and a half before the end. */
 const LOAD_AHEAD = "0px 0px 1200px";
+/** A connection that hangs would otherwise never offer "Try again". */
+const OLDER_TIMEOUT_MS = 20_000;
 
 async function fetchOlder(search: string, after: string): Promise<OlderWorkouts | null> {
   try {
-    const response = await fetch(`/api/workouts?${withCursor(search, after)}`);
+    const response = await fetch(`/api/workouts?${withCursor(search, after)}`, {
+      signal: AbortSignal.timeout(OLDER_TIMEOUT_MS),
+    });
     return response.ok ? ((await response.json()) as OlderWorkouts) : null;
   } catch {
     return null;
@@ -106,7 +110,7 @@ export function WorkoutList({ first, search, viewerId, status }: ListInfo & { fi
           >
             {failed ? "Try again" : loading ? "Loading…" : "Older workouts"}
           </ButtonLink>
-          <p role="status" className="text-[13.5px] leading-snug text-muted-foreground">
+          <p role="status" className="text-[0.84375rem] leading-snug text-muted-foreground">
             {failed && "Couldn't load older workouts."}
             {loading && <span className="sr-only">Loading older workouts</span>}
           </p>
@@ -151,7 +155,7 @@ function Weeks({
     (index > 0 || start === null || weekKey(start.releaseDate) !== key) && (index < groups.length - 1 || complete);
 
   return (
-    <div className="flex flex-col gap-[18px]">
+    <div className="flex flex-col gap-4.5">
       {groups.map((group, index) => (
         <ReleaseWeek
           key={group.key}

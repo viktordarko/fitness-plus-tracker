@@ -36,31 +36,27 @@ export function StatFigure({
   return (
     <Root
       data-slot="stat-figure"
-      className={cn(
-        "flex min-w-0 flex-col",
-        lg ? "min-h-[104px] pt-[11px] pb-[13px]" : "pt-[9px] pb-[11px]",
-        className,
-      )}
+      className={cn("flex min-w-0 flex-col", lg ? "min-h-26 pt-2.75 pb-3.25" : "pt-2.25 pb-2.75", className)}
     >
-      <Term className={cn("font-medium text-muted-foreground", lg ? "text-[12.5px]" : "text-xs")}>{label}</Term>
+      <Term className={cn("font-medium text-muted-foreground", lg ? "text-[0.78125rem]" : "text-xs")}>{label}</Term>
       <Detail
         className={cn(
           "font-display",
-          lg ? "my-1.5" : "mt-[5px]",
+          lg ? "my-1.5" : "mt-1.25",
           // cn drops a leading-* that comes before a text-* size.
           text
-            ? cn("truncate font-[750]", lg ? "text-3xl" : "pt-1 text-[22px]", "leading-[1.1]")
-            : cn(lg ? "text-[44px]" : "text-[30px]", "leading-none"),
+            ? cn("truncate font-[750]", lg ? "text-3xl" : "pt-1 text-[1.375rem]", "leading-[1.1]")
+            : cn(lg ? "text-[2.75rem]" : "text-[1.875rem]", "leading-none"),
         )}
       >
         {value}
         {unit !== undefined && unit !== null && (
-          <span className={cn("ml-[3px] font-bold tracking-[0.01em]", lg ? "text-xl" : "text-base")}>{unit}</span>
+          <span className={cn("ml-0.75 font-bold tracking-[0.01em]", lg ? "text-xl" : "text-base")}>{unit}</span>
         )}
       </Detail>
       {children}
       {caption !== undefined && caption !== null && (
-        <Detail className="mt-auto text-[12.5px] text-muted-foreground tabular-nums">{caption}</Detail>
+        <Detail className="mt-auto text-[0.78125rem] text-muted-foreground tabular-nums">{caption}</Detail>
       )}
     </Root>
   );
@@ -90,7 +86,7 @@ export function StatLedger({
         "border-b rule-top",
         layout === "tiles"
           ? "grid grid-cols-2 *:even:border-l *:even:pl-4 *:nth-[n+3]:border-t sm:grid-cols-4 sm:*:nth-[n+2]:border-l sm:*:nth-[n+2]:pl-4 sm:*:nth-[n+3]:border-t-0"
-          : "flex *:pr-[18px] *:not-first:border-l *:not-first:pl-4 *:last:min-w-0 *:last:flex-1 *:last:pr-0",
+          : "flex *:pr-4.5 *:not-first:border-l *:not-first:pl-4 *:last:min-w-0 *:last:flex-1 *:last:pr-0",
         className,
       )}
       {...props}

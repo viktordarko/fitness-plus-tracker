@@ -17,10 +17,12 @@ export async function adminClient(): Promise<{ ok: true; supabase: SupabaseClien
   return { ok: true, supabase: await createClient() };
 }
 
-/** `messages` maps the error names a database function raises to text; other errors keep their own. */
+/** `messages` maps the error names a database function raises to text; other errors keep their own and are logged. */
 export function dbFailure(error: { message: string }, messages: Record<string, string> = {}): AdminFailure {
   const known: Record<string, string> = { not_admin: NOT_ADMIN, ...messages };
-  return { ok: false, error: (Object.hasOwn(known, error.message) && known[error.message]) || error.message };
+  if (Object.hasOwn(known, error.message)) return { ok: false, error: known[error.message]! };
+  console.error("Admin action failed", error);
+  return { ok: false, error: error.message };
 }
 
 export function emptyToNull(value: string | null | undefined): string | null {

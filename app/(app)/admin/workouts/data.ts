@@ -1,5 +1,6 @@
 import "server-only";
 import { paged } from "@/lib/admin/paged";
+import { dbError } from "@/lib/db-error";
 import { createClient } from "@/lib/supabase/server";
 import type { AttrValue, DetailSection, Overrides, TagKind, WorkoutFields } from "@/lib/sync/types";
 
@@ -50,7 +51,7 @@ export async function loadEditorRow(id: string): Promise<EditorRow | null> {
     )
     .eq("id", id)
     .maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   if (!w) return null;
 
   const tags: Partial<Record<TagKind, string[]>> = {};

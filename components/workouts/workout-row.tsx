@@ -7,11 +7,11 @@ import type { WorkoutFacts } from "@/lib/workout-facts";
 import type { DoneState } from "@/lib/workout-lists";
 
 /** Shared with WorkoutRowSkeleton so both line up. */
-export const workoutRowGrid = "grid grid-cols-[minmax(0,1fr)_44px] items-center gap-3 py-[11px]";
+export const workoutRowGrid = "grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-3 py-2.75";
 
 /** Phones: bib | title over meta. From md: bib | title | duration | music. */
 export const workoutRowColumns =
-  "grid-cols-[56px_minmax(0,1fr)] md:grid-cols-[56px_minmax(0,1fr)_4.5rem_minmax(0,12rem)]";
+  "grid-cols-[3.5rem_minmax(0,1fr)] md:grid-cols-[3.5rem_minmax(0,1fr)_4.5rem_minmax(0,12rem)]";
 
 type MetaPart = string | null | undefined | false;
 
@@ -70,7 +70,7 @@ export function WorkoutRow({
             // The parts hidden from md come last, so a middot (meta-dots) never leads the line.
             <span
               className={cn(
-                "meta-dots mt-[3px] flex overflow-hidden text-[13px] leading-[1.35] whitespace-nowrap text-muted-foreground tabular-nums *:shrink-0 *:last:min-w-0 *:last:shrink *:last:truncate",
+                "meta-dots mt-0.75 flex overflow-hidden text-[0.8125rem] leading-[1.35] whitespace-nowrap text-muted-foreground tabular-nums *:shrink-0 *:last:min-w-0 *:last:shrink *:last:truncate",
                 lead.length === 0 && "md:hidden",
               )}
             >
@@ -86,15 +86,15 @@ export function WorkoutRow({
           )}
         </span>
         {/* Both cells always render, so music stays in its column when there is no duration. */}
-        <span className="hidden text-right font-display text-[18px] leading-none whitespace-nowrap md:block">
+        <span className="hidden text-right font-display text-[1.125rem] leading-none whitespace-nowrap md:block">
           {durationMin ? (
             <>
               {durationMin}
-              <span className="text-[13px] font-bold tracking-[0.01em] text-muted-foreground"> min</span>
+              <span className="text-[0.8125rem] font-bold tracking-[0.01em] text-muted-foreground"> min</span>
             </>
           ) : null}
         </span>
-        <span className="hidden min-w-0 truncate pl-4 text-[13px] leading-[1.35] text-muted-foreground md:block">
+        <span className="hidden min-w-0 truncate pl-4 text-[0.8125rem] leading-[1.35] text-muted-foreground md:block">
           {musicGenre}
         </span>
       </Link>

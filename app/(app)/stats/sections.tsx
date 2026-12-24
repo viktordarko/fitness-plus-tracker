@@ -60,7 +60,7 @@ export function filterQuery(filter: WorkoutFilter, extra: Record<string, string>
   return q.toString();
 }
 
-const lede = "-mt-1.5 max-w-[34em] text-[13.5px] leading-[1.45] text-muted-foreground";
+const lede = "-mt-1.5 max-w-[34em] text-[0.84375rem] leading-[1.45] text-muted-foreground";
 
 /**
  * The ::after makes the whole table row clickable. It is anchored to the link's <td>, not the <tr>, which is not a
@@ -84,7 +84,7 @@ export function SummaryView({ stats: s, today }: { stats: SummaryStats; today: s
     <StatLedger as="ul">
       <StatFigure as="li" label="Done" value={formatCount(s.done)} caption={`of ${formatCount(s.total)} workouts`} />
       <StatFigure as="li" label="Complete" value={percent(s.done, s.total)} caption="of the catalog">
-        <ProgressBar value={s.done} max={s.total} className="mb-[7px] w-full max-w-[140px]" />
+        <ProgressBar value={s.done} max={s.total} className="mb-1.75 w-full max-w-35" />
       </StatFigure>
       <StatFigure as="li" label="This month" value={formatCount(s.done_this_month)} caption={`in ${month}`} />
       <StatFigure
@@ -138,14 +138,14 @@ export function CompletionView({ data, dim }: CompletionProps) {
         <details className="group/more">
           <summary
             className={cn(
-              "inline-flex cursor-pointer list-none items-center gap-1 text-[13px] font-medium max-sm:tap-target [&::-webkit-details-marker]:hidden",
+              "inline-flex cursor-pointer list-none items-center gap-1 text-[0.8125rem] font-medium max-sm:tap-target [&::-webkit-details-marker]:hidden",
               inlineFocus,
             )}
           >
             {rows.length - MAX_ROWS} more
             <ChevronDownIcon
               aria-hidden
-              className="size-[15px] text-muted-foreground transition-transform group-open/more:rotate-180"
+              className="size-3.75 text-muted-foreground transition-transform group-open/more:rotate-180"
               strokeWidth={1.75}
             />
           </summary>
@@ -192,8 +192,12 @@ export function MissingView({ data, signedIn }: MissingProps) {
               <li key={modality}>
                 <details open={single} className="group/missing">
                   <summary className="-mx-2 flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-2 py-2.5 focus-ring-inset [&::-webkit-details-marker]:hidden">
-                    <ModalityMark slug={rows[0]?.modality_slug} name={modality} className="text-[14.5px] font-medium" />
-                    <span className="flex shrink-0 items-center gap-2 text-[13px] text-muted-foreground tabular-nums">
+                    <ModalityMark
+                      slug={rows[0]?.modality_slug}
+                      name={modality}
+                      className="text-[0.90625rem] font-medium"
+                    />
+                    <span className="flex shrink-0 items-center gap-2 text-[0.8125rem] text-muted-foreground tabular-nums">
                       {missing === 0 ? (
                         "All done"
                       ) : (
@@ -204,13 +208,13 @@ export function MissingView({ data, signedIn }: MissingProps) {
                       )}
                       <ChevronDownIcon
                         aria-hidden
-                        className="size-[15px] transition-transform group-open/missing:rotate-180"
+                        className="size-3.75 transition-transform group-open/missing:rotate-180"
                         strokeWidth={1.75}
                       />
                     </span>
                   </summary>
                   {/* Indented by ModalityMark's icon (1.15em) and gap, to line up with the modality name. */}
-                  <ul className="mb-2 ml-[calc(14.5px*1.15+0.375rem)] flex flex-col divide-y border-t">
+                  <ul className="mb-2 ml-[calc(0.90625rem*1.15+0.375rem)] flex flex-col divide-y border-t">
                     {rows.map((r) => {
                       const trainer = r.person ?? "No trainer";
                       const context = <span className="sr-only">{`: ${trainer}, ${modality}`}</span>;
@@ -221,22 +225,22 @@ export function MissingView({ data, signedIn }: MissingProps) {
                       return (
                         <li key={`${r.modality_slug}-${r.person_slug}`} className="flex flex-col gap-1 py-2.5">
                           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                            <span className="text-[14.5px] font-medium">{trainer}</span>
-                            <span className="text-[13px] text-muted-foreground tabular-nums">
+                            <span className="text-[0.90625rem] font-medium">{trainer}</span>
+                            <span className="text-[0.8125rem] text-muted-foreground tabular-nums">
                               {r.done} / {r.total} done
                             </span>
                           </div>
                           {r.missing > 0 ? (
                             <>
                               <p
-                                className="line-clamp-2 text-[13px] break-words text-muted-foreground tabular-nums"
+                                className="line-clamp-2 text-[0.8125rem] wrap-break-word text-muted-foreground tabular-nums"
                                 title={r.missing_ranges ?? undefined}
                               >
                                 Missing Ep {r.missing_ranges || "(no episode numbers)"}
                               </p>
                               {/* The list can't filter on "no trainer": that link would show every trainer's rows. */}
                               {(r.person_slug || rows.length === 1) && (
-                                <div className="mt-0.5 flex gap-4 text-[13px]">
+                                <div className="mt-0.5 flex gap-4 text-[0.8125rem]">
                                   <Link
                                     href={`/workouts?${q}${signedIn ? "&status=not_done" : ""}`}
                                     className={cn(textLink, "max-sm:tap-target")}
@@ -253,7 +257,7 @@ export function MissingView({ data, signedIn }: MissingProps) {
                               )}
                             </>
                           ) : (
-                            <p className="text-[13px] text-muted-foreground">All done.</p>
+                            <p className="text-[0.8125rem] text-muted-foreground">All done.</p>
                           )}
                         </li>
                       );

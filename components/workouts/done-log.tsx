@@ -51,8 +51,8 @@ export function DoneLog({
         />
         {done ? (
           <div className="flex flex-col">
-            <p className="text-[17px] leading-[1.2] font-semibold">Done</p>
-            <p className="mt-px flex flex-wrap gap-x-2.5 text-[13.5px] text-muted-foreground tabular-nums">
+            <p className="text-[1.0625rem] leading-[1.2] font-semibold">Done</p>
+            <p className="mt-px flex flex-wrap gap-x-2.5 text-[0.84375rem] text-muted-foreground tabular-nums">
               {doneOn && <span>{formatDay(doneOn)}</span>}
               <button
                 ref={editButton}
@@ -67,7 +67,7 @@ export function DoneLog({
             </p>
           </div>
         ) : (
-          <p className="text-[17px] leading-[1.2] font-semibold text-muted-foreground">Not done yet</p>
+          <p className="text-[1.0625rem] leading-[1.2] font-semibold text-muted-foreground">Not done yet</p>
         )}
       </div>
 

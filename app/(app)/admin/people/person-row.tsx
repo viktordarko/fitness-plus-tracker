@@ -136,7 +136,7 @@ export function PersonRow({ person }: { person: PersonRowData }) {
             <Textarea id={`${person.id}-bio`} name="bio" defaultValue={person.bio ?? ""} rows={3} maxLength={4000} />
           </div>
           <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2">
-            <span className="mr-auto text-[12.5px] text-muted-foreground">
+            <span className="mr-auto text-[0.78125rem] text-muted-foreground">
               Sync key: <code className={inlineCode}>{person.slug}</code>
             </span>
             <Button type="submit" disabled={pending !== null}>

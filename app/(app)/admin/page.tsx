@@ -6,6 +6,7 @@ import { Section } from "@/components/section-heading";
 import { countToCheck } from "@/lib/admin/gone-from-source";
 import { requireAdmin } from "@/lib/auth";
 import { formatDay } from "@/lib/dates";
+import { dbError } from "@/lib/db-error";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { AdminHeader, ListSkeleton, rowLink, rowMeta, rowTitle, SyncStatusBadge } from "./admin-ui";
@@ -55,7 +56,7 @@ async function Overview() {
     supabase.from("workouts").select("id", { count: "exact", head: true }).not("source_missing_at", "is", null),
     countToCheck(),
   ]);
-  for (const { error } of [lastSync, edited, manual, missing]) if (error) throw new Error(error.message);
+  for (const { error } of [lastSync, edited, manual, missing]) if (error) throw dbError(error);
   const lastRun = lastSync.data;
   const catalog: AdminLink[] = [
     {

@@ -124,9 +124,9 @@ class CandidateIndex {
   private used = new Set<string>();
 
   add(e: ExistingWorkout) {
-    if (e.apple_id) push(this.byApple, e.apple_id, e);
+    if (e.apple_id) this.byApple.getOrInsertComputed(e.apple_id, () => []).push(e);
     const nk = existingNaturalKey(e);
-    if (nk) push(this.byNatural, nk, e);
+    if (nk) this.byNatural.getOrInsertComputed(nk, () => []).push(e);
   }
 
   take(appleId: string | null, nk: string | null): ExistingWorkout | null {
@@ -135,12 +135,6 @@ class CandidateIndex {
     if (hit) this.used.add(hit.id);
     return hit;
   }
-}
-
-function push<K, V>(map: Map<K, V[]>, key: K, value: V) {
-  const list = map.get(key);
-  if (list) list.push(value);
-  else map.set(key, [value]);
 }
 
 export function planSync(parsed: ParsedWorkout[], existing: ExistingWorkout[], options: PlanOptions): SyncPlan {

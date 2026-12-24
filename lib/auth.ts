@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { AUTH_OUTAGE_HEADER, isAuthOutage } from "@/lib/auth-outage";
 import type { Database } from "@/lib/database.types";
+import { dbError } from "@/lib/db-error";
 import { createClient } from "@/lib/supabase/server";
 
 export interface Viewer {
@@ -32,7 +33,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     .select("role, display_name")
     .eq("id", claims.sub)
     .maybeSingle();
-  if (error) throw new Error(`Couldn't load the profile: ${error.message}`);
+  if (error) throw dbError(error, "Couldn't load the profile");
   return {
     id: claims.sub,
     email: typeof claims.email === "string" ? claims.email : null,

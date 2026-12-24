@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ViewerCheck } from "@/components/viewer-check";
 import { getViewer } from "@/lib/auth";
 import { formatDay } from "@/lib/dates";
+import { dbError } from "@/lib/db-error";
 import type { BulkCriteria } from "@/lib/filters/bulk";
 import { modalityStyle } from "@/lib/modality";
 import { createClient } from "@/lib/supabase/server";
@@ -66,7 +67,7 @@ function Whole({ children }: { children: ReactNode }) {
 /** Unlike meta-dots, a line that wraps keeps its middot at the end. */
 function MetaLine({ parts }: { parts: ReactNode[] }) {
   return (
-    <p className="text-[13px] leading-[1.35] text-muted-foreground tabular-nums">
+    <p className="text-[0.8125rem] leading-[1.35] text-muted-foreground tabular-nums">
       {parts
         .filter((part) => part !== null)
         .map((part, i) => (
@@ -108,7 +109,7 @@ async function Actions() {
     supabase.from("people").select("slug, display_name"),
   ]);
   const failed = error ?? modalities.error ?? people.error;
-  if (failed) throw new Error(failed.message);
+  if (failed) throw dbError(failed);
   const modalityName = new Map((modalities.data ?? []).map((m) => [m.slug, m.name]));
   const personName = new Map((people.data ?? []).map((p) => [p.slug, p.display_name]));
   const latestUndoable = actions?.find((a) => !a.undone_at)?.id;
@@ -168,7 +169,7 @@ async function Actions() {
         return (
           <li key={a.id} className={row}>
             <span className="flex flex-col pt-0.5">
-              <span className={cn("font-display text-[30px] leading-none", undone && "text-muted-foreground")}>
+              <span className={cn("font-display text-[1.875rem] leading-none", undone && "text-muted-foreground")}>
                 {a.affected.toLocaleString()}
               </span>
               <span className="mt-1 text-xs text-muted-foreground">workout{a.affected === 1 ? "" : "s"}</span>
@@ -187,7 +188,7 @@ async function Actions() {
             </div>
             <div className="self-center">
               {undone ? (
-                <span className="text-[13px] text-muted-foreground">Undone</span>
+                <span className="text-[0.8125rem] text-muted-foreground">Undone</span>
               ) : a.id === latestUndoable ? (
                 <UndoButton actionId={a.id} />
               ) : null}

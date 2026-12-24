@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { canForceSync, guardReasons } from "@/lib/admin/sync-guard";
 import { requireAdmin } from "@/lib/auth";
+import { dbError } from "@/lib/db-error";
 import { createClient } from "@/lib/supabase/server";
 import type { DiffSample, WarningSummary } from "@/lib/sync/run";
 import {
@@ -100,7 +101,7 @@ function Disclosure({ summary, open, children }: { summary: ReactNode; open?: bo
   return (
     <details open={open} className="group/disclosure border-b">
       <summary
-        className={`flex cursor-pointer list-none items-center gap-1.5 py-3 text-[14.5px] font-medium tabular-nums [&::-webkit-details-marker]:hidden ${inlineFocus}`}
+        className={`flex cursor-pointer list-none items-center gap-1.5 py-3 text-[0.90625rem] font-medium tabular-nums [&::-webkit-details-marker]:hidden ${inlineFocus}`}
       >
         <ChevronRightIcon
           aria-hidden
@@ -109,7 +110,7 @@ function Disclosure({ summary, open, children }: { summary: ReactNode; open?: bo
         />
         {summary}
       </summary>
-      <div className="pb-4 pl-[22px]">{children}</div>
+      <div className="pb-4 pl-5.5">{children}</div>
     </details>
   );
 }
@@ -141,7 +142,7 @@ async function Runs() {
       .maybeSingle(),
   ]);
   const failed = error ?? applyError;
-  if (failed) throw new Error(failed.message);
+  if (failed) throw dbError(failed);
 
   const latest = runs?.[0];
   const review = latestApply?.status === "needs_review" ? latestApply : null;
@@ -168,7 +169,7 @@ async function Runs() {
 
       {latest && (
         <Section id="latest-run" title={`Run #${latest.id}`} meta={<SyncStatusBadge status={latest.status} />}>
-          <p className="meta-dots -mt-1.5 text-[13px] text-muted-foreground tabular-nums">
+          <p className="meta-dots -mt-1.5 text-[0.8125rem] text-muted-foreground tabular-nums">
             <LocalTime iso={latest.started_at} />
             <span>
               {sentenceCase(latest.mode)}
@@ -183,7 +184,7 @@ async function Runs() {
             </Notice>
           )}
           <RunCounts counts={latest.counts} />
-          {latest.error && <ErrorText className="text-[13.5px] leading-snug">{latest.error}</ErrorText>}
+          {latest.error && <ErrorText className="text-[0.84375rem] leading-snug">{latest.error}</ErrorText>}
           {(hasSample || hasWarnings) && (
             <div className="-mt-3 flex flex-col">
               {sample && sample.writes.length > 0 && (
@@ -194,7 +195,7 @@ async function Runs() {
                     </>
                   }
                 >
-                  <ul className="flex flex-col gap-1.5 text-[13px] leading-snug">
+                  <ul className="flex flex-col gap-1.5 text-[0.8125rem] leading-snug">
                     {sample.writes.map((w) => (
                       <li key={`${w.kind}-${w.id}`} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                         <Badge variant="outline" className="h-5 px-1.5 text-xs">
@@ -220,7 +221,7 @@ async function Runs() {
                     </>
                   }
                 >
-                  <ul className="flex flex-col gap-1 text-[13px] leading-snug">
+                  <ul className="flex flex-col gap-1 text-[0.8125rem] leading-snug">
                     {sample.softDeletes.map((d) => (
                       <li key={d.id}>{d.title ?? d.key}</li>
                     ))}
@@ -237,7 +238,7 @@ async function Runs() {
                     </>
                   }
                 >
-                  <ul className="flex flex-col gap-1.5 text-[13px] leading-snug">
+                  <ul className="flex flex-col gap-1.5 text-[0.8125rem] leading-snug">
                     {sample.overrideConflicts.map((c) => (
                       <li key={`${c.id}-${c.key}`}>
                         {c.title}: <code className={inlineCode}>{c.key}</code>{" "}
@@ -258,7 +259,7 @@ async function Runs() {
                     </>
                   }
                 >
-                  <ul className="flex flex-col gap-1.5 text-[13px] leading-snug">
+                  <ul className="flex flex-col gap-1.5 text-[0.8125rem] leading-snug">
                     {warnings.items.map((w, i) => (
                       <li key={i} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                         <Badge variant="outline" className="h-5 px-1.5 font-mono text-xs">

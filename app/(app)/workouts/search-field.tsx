@@ -18,7 +18,7 @@ export function SearchField({ q }: { q: string }) {
     <div className="relative">
       <SearchIcon
         aria-hidden
-        className="pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-muted-foreground"
+        className="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-muted-foreground"
         strokeWidth={1.75}
       />
       <Input

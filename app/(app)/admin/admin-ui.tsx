@@ -13,14 +13,14 @@ export const rowLink = "-mx-2 rounded-lg px-2 transition-colors hover:bg-accent/
 
 /** The focus outline is inset because the Badge around the button clips its overflow. */
 export const chipRemoveButton =
-  "grid size-5 place-items-center rounded-[2px] text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground focus-ring-inset disabled:opacity-50";
+  "grid size-5 place-items-center rounded-xs text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground focus-ring-inset disabled:opacity-50";
 
 export const inlineCode = "rounded-[3px] bg-muted px-1 py-px font-mono text-[0.9em] text-foreground";
 
 export const ledgerList = "flex flex-col rule-top divide-y border-b";
 
 export { rowTitle } from "@/components/ledger";
-export const rowMeta = "text-[13px] leading-snug text-muted-foreground tabular-nums";
+export const rowMeta = "text-[0.8125rem] leading-snug text-muted-foreground tabular-nums";
 
 /** "needs_review" -> "Needs review". */
 export function sentenceCase(value: string): string {
@@ -71,7 +71,7 @@ export function Notice({ className, children, ...props }: ComponentProps<"div">)
   return (
     <div
       className={cn(
-        "flex items-start gap-2.5 rounded-lg border border-destructive/45 px-3 py-2.5 text-[13.5px] leading-snug",
+        "flex items-start gap-2.5 rounded-lg border border-destructive/45 px-3 py-2.5 text-[0.84375rem] leading-snug",
         className,
       )}
       {...props}
@@ -84,7 +84,7 @@ export function Notice({ className, children, ...props }: ComponentProps<"div">)
 
 export function ErrorText({ className, children, ...props }: ComponentProps<"p">) {
   return (
-    <p className={cn("flex items-start gap-1.5 text-[12.5px] leading-snug text-destructive", className)} {...props}>
+    <p className={cn("flex items-start gap-1.5 text-[0.78125rem] leading-snug text-destructive", className)} {...props}>
       <CircleAlertIcon aria-hidden className="mt-px size-3.5 shrink-0" strokeWidth={2} />
       <span className="min-w-0">{children}</span>
     </p>

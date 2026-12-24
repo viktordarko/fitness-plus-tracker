@@ -13,7 +13,7 @@ export default function Home() {
           ratings.
         </p>
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <ButtonLink href="/workouts" size="lg" className="flex-1 sm:flex-none">
           Open workouts
         </ButtonLink>

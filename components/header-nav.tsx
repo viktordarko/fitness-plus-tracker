@@ -34,7 +34,7 @@ function NavLinks({ pathname, className }: { pathname: string | null; className?
               href={href}
               aria-current={current ? "page" : undefined}
               className={cn(
-                "relative flex items-center rounded-sm px-3 text-[14.5px] font-medium text-muted-foreground focus-ring-inset transition-colors hover:text-foreground",
+                "relative flex items-center rounded-sm px-3 text-[0.90625rem] font-medium text-muted-foreground focus-ring-inset transition-colors hover:text-foreground",
                 current && cn("font-semibold text-foreground after:inset-x-3", currentRule),
               )}
             >

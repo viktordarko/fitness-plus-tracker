@@ -17,7 +17,7 @@ function NativeSelect({ className, ...props }: React.ComponentProps<"select">) {
       <ChevronDownIcon
         aria-hidden
         data-slot="native-select-icon"
-        className="pointer-events-none absolute top-1/2 right-3 size-[15px] -translate-y-1/2 text-muted-foreground"
+        className="pointer-events-none absolute top-1/2 right-3 size-3.75 -translate-y-1/2 text-muted-foreground"
         strokeWidth={1.75}
       />
     </div>

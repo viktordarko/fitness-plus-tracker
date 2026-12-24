@@ -5,6 +5,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export async function GET(request: Request) {
   if (!isCronRequest(request)) return new Response("Unauthorized", { status: 401 });
   const { data, error } = await createAdminClient().rpc("ping");
-  if (error) return Response.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) {
+    console.error("keepalive failed", error);
+    return Response.json({ ok: false, error: error.message }, { status: 500 });
+  }
   return Response.json(data);
 }

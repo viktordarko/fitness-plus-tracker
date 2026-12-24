@@ -29,7 +29,7 @@ const LEVELS = [
 /** A dot, so it can't be mistaken for "None done". The slot keeps its full size: reveal() measures it. */
 const NO_RELEASE = "grid place-items-center before:size-1 before:rounded-full before:bg-toggle";
 /** The calendar and its keys opt out of forced-colours mode, which would drop their fills and inset rings. */
-const SWATCH = "size-3 shrink-0 rounded-[2px] forced-color-adjust-none";
+const SWATCH = "size-3 shrink-0 rounded-xs forced-color-adjust-none";
 const TRACKS = { gridTemplateColumns: `repeat(${WEEKS}, var(--cell))`, gridAutoRows: "var(--cell)" };
 const REVEAL_MARGIN = 12;
 
@@ -126,7 +126,7 @@ export function ReleaseHeatmap({ weeks, filterQuery }: { weeks: WeekStat[]; filt
   const newest = weeks.at(-1);
   if (!oldest || !newest) {
     return (
-      <p className="text-[13.5px] leading-[1.45] text-muted-foreground">No weekly releases match these filters.</p>
+      <p className="text-[0.84375rem] leading-[1.45] text-muted-foreground">No weekly releases match these filters.</p>
     );
   }
 
@@ -198,11 +198,11 @@ export function ReleaseHeatmap({ weeks, filterQuery }: { weeks: WeekStat[]; filt
 
   return (
     <div className="flex flex-col [--cell:14px] sm:[--cell:12px]">
-      <div className="flex rounded-sm has-[:focus-visible]:focus-outline">
+      <div className="flex rounded-sm has-focus-visible:focus-outline">
         {/* Outside the scroller, so the years stay put while the weeks scroll sideways. */}
         <div
           aria-hidden
-          className="flex w-9 shrink-0 flex-col gap-0.5 border-r pt-[18px] pr-1.5 pb-1 text-right text-[11px] text-muted-foreground tabular-nums"
+          className="flex w-9 shrink-0 flex-col gap-0.5 border-r pt-4.5 pr-1.5 pb-1 text-right text-[11px] text-muted-foreground tabular-nums"
         >
           {years.map((year) => (
             <span key={year} className="h-(--cell) leading-(--cell)">
@@ -210,10 +210,10 @@ export function ReleaseHeatmap({ weeks, filterQuery }: { weeks: WeekStat[]; filt
             </span>
           ))}
         </div>
-        <div ref={scrollerRef} className="relative ml-[3px] min-w-0 flex-1 overflow-x-auto px-[3px] pb-1">
+        <div ref={scrollerRef} className="relative ml-0.75 min-w-0 flex-1 overflow-x-auto px-0.75 pb-1">
           <div
             aria-hidden
-            className="grid h-[18px] w-max gap-x-0.5 text-[11px] leading-3 whitespace-nowrap text-muted-foreground"
+            className="grid h-4.5 w-max gap-x-0.5 text-[11px] leading-3 whitespace-nowrap text-muted-foreground"
             style={{ gridTemplateColumns: TRACKS.gridTemplateColumns }}
           >
             {MONTHS.map((m, i) => (
@@ -274,7 +274,7 @@ export function ReleaseHeatmap({ weeks, filterQuery }: { weeks: WeekStat[]; filt
 
       {/* The link sits outside the live region, so only the week itself is announced. */}
       <div className="mt-3 flex min-h-5 items-center justify-between gap-3">
-        <p role="status" className="flex min-w-0 items-center text-[13px] text-muted-foreground tabular-nums">
+        <p role="status" className="flex min-w-0 items-center text-[0.8125rem] text-muted-foreground tabular-nums">
           <span aria-hidden className={cn("mr-2", SWATCH, LEVELS[level(shown)].fill)} />
           <span className="min-w-0 truncate">
             <b className="font-semibold text-foreground">
@@ -294,10 +294,10 @@ export function ReleaseHeatmap({ weeks, filterQuery }: { weeks: WeekStat[]; filt
           href={weekHref(shown.week_start)}
           prefetch={false}
           aria-label={`Open week of ${formatDay(shown.week_start)}`}
-          className={cn(textLink, "inline-flex shrink-0 items-center text-[13px] max-sm:tap-target")}
+          className={cn(textLink, "inline-flex shrink-0 items-center text-[0.8125rem] max-sm:tap-target")}
         >
           Open<span className="max-sm:hidden">&nbsp;week</span>
-          <ChevronRightIcon aria-hidden className="ml-0.5 size-[15px] text-muted-foreground" strokeWidth={1.75} />
+          <ChevronRightIcon aria-hidden className="ml-0.5 size-3.75 text-muted-foreground" strokeWidth={1.75} />
         </Link>
       </div>
 
@@ -313,7 +313,7 @@ export function ReleaseHeatmap({ weeks, filterQuery }: { weeks: WeekStat[]; filt
           <span aria-hidden className={cn(SWATCH, LEVELS[0].fill)} />
           None
         </li>
-        <li className="flex items-center gap-[3px]">
+        <li className="flex items-center gap-0.75">
           {LEVELS.slice(1, 4).map((l) => (
             <span key={l.label} aria-hidden title={l.label} className={cn(SWATCH, l.fill)} />
           ))}
@@ -328,7 +328,7 @@ export function ReleaseHeatmap({ weeks, filterQuery }: { weeks: WeekStat[]; filt
       <details className="group/table mt-3">
         <summary
           className={cn(
-            "inline-flex cursor-pointer list-none items-center gap-1 text-[13px] font-medium text-foreground max-sm:tap-target [&::-webkit-details-marker]:hidden",
+            "inline-flex cursor-pointer list-none items-center gap-1 text-[0.8125rem] font-medium text-foreground max-sm:tap-target [&::-webkit-details-marker]:hidden",
             inlineFocus,
           )}
         >
@@ -336,11 +336,11 @@ export function ReleaseHeatmap({ weeks, filterQuery }: { weeks: WeekStat[]; filt
           <span className="hidden group-open/table:inline">Hide the table</span>
           <ChevronDownIcon
             aria-hidden
-            className="size-[15px] text-muted-foreground transition-transform group-open/table:rotate-180"
+            className="size-3.75 text-muted-foreground transition-transform group-open/table:rotate-180"
             strokeWidth={1.75}
           />
         </summary>
-        <Table className="mt-2 text-[13px]">
+        <Table className="mt-2 text-[0.8125rem]">
           <TableHeader ruled>
             <TableRow>
               {/* pl-1 keeps the table's scroller from cutting off a focused week link's outline. */}
@@ -402,11 +402,11 @@ function Row({
             key={col}
             data-i={i}
             className={cn(
-              "rounded-[2px]",
+              "rounded-xs",
               LEVELS[level(w)].fill,
               // The grid opts out of forced-colours mode, so the outline must ask for the system text colour there.
               active === i &&
-                "relative z-1 outline-[1.5px] outline-offset-[1.5px] outline-foreground outline-solid forced-colors:outline-[color:CanvasText]",
+                "relative z-1 outline-[1.5px] outline-offset-[1.5px] outline-foreground outline-solid forced-colors:outline-[CanvasText]",
             )}
           />
         );

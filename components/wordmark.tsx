@@ -13,18 +13,26 @@ export function Wordmark({
 }) {
   const lg = size === "lg";
   // cn drops a leading-* that comes before a text-* size.
-  const classes = cn("inline-block whitespace-nowrap", lg ? "text-base" : "text-[13px]", "leading-none", className);
+  const classes = cn(
+    "inline-block whitespace-nowrap",
+    lg ? "text-base" : "text-[0.8125rem]",
+    "leading-none",
+    className,
+  );
   const content = (
     <>
       <span
         className={cn(
           "font-display tracking-[0.005em] text-foreground",
-          lg ? "text-[44px]" : "text-[21px] sm:text-[23px]",
+          lg ? "text-[2.75rem]" : "text-[1.3125rem] sm:text-[1.4375rem]",
         )}
       >
         Fitness+
       </span>{" "}
-      <span className="ml-px font-medium text-muted-foreground">Tracker</span>
+      {/* The app header has no room for it on small tablets, nor on phones set to large text (rem follows that size). */}
+      <span className="ml-px font-medium text-muted-foreground in-[header]:max-[20.875rem]:sr-only in-[header]:sm:max-md:sr-only">
+        Tracker
+      </span>
     </>
   );
   return href ? (

@@ -38,9 +38,9 @@ export function SegmentedControlItem({
       type={type}
       aria-pressed={pressed}
       className={cn(
-        "relative grid cursor-pointer place-items-center rounded-lg px-[15px] text-sm font-medium text-foreground transition-colors duration-150 select-none",
+        "relative grid cursor-pointer place-items-center rounded-lg px-3.75 text-sm font-medium text-foreground transition-colors duration-150 select-none",
         // Dividers, hidden next to the pressed segment.
-        "not-first:before:absolute not-first:before:inset-y-[9px] not-first:before:left-0 not-first:before:w-px not-first:before:bg-border",
+        "not-first:before:absolute not-first:before:inset-y-2.25 not-first:before:left-0 not-first:before:w-px not-first:before:bg-border",
         "aria-pressed:forced-on aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground aria-pressed:before:hidden [[aria-pressed=true]+&]:before:hidden",
         "focus-ring hover:not-aria-pressed:bg-accent focus-visible:z-1 disabled:pointer-events-none disabled:opacity-50",
         className,

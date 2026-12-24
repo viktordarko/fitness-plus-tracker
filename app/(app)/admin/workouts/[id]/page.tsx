@@ -23,7 +23,7 @@ export default function EditWorkoutPage({ params }: PageProps<"/admin/workouts/[
       <Suspense
         fallback={
           <>
-            <Skeleton aria-hidden className="h-[34px] w-56" />
+            <Skeleton aria-hidden className="h-8.5 w-56" />
             <FormSkeleton />
           </>
         }
@@ -44,7 +44,7 @@ async function Editor({ params }: { params: PageProps<"/admin/workouts/[id]">["p
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <PageTitle>Edit workout</PageTitle>
-        <Link href={`/workouts/${row.id}`} className={`text-[14.5px] ${textLink} max-sm:tap-target`}>
+        <Link href={`/workouts/${row.id}`} className={`text-[0.90625rem] ${textLink} max-sm:tap-target`}>
           View
         </Link>
       </div>

@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { NEW_SECTION, rebaseForm } from "@/lib/admin/form-state";
+import { NEW_SECTION, parseAttrs, rebaseForm } from "@/lib/admin/form-state";
 import { attempt } from "@/lib/attempt";
 import { jsonEqual } from "@/lib/sync/normalize";
 import { TAG_LABELS } from "@/lib/sync/tag-labels";
@@ -26,7 +26,7 @@ type Scalar = Exclude<keyof WorkoutFields, "tags" | "attrs" | "detail_sections">
 
 const checkboxClass = "size-5 shrink-0 rounded-[3px] accent-primary focus-ring";
 
-const resetClass = `shrink-0 text-[12.5px] ${textLink}`;
+const resetClass = `shrink-0 text-[0.78125rem] ${textLink}`;
 
 const BLANK: WorkoutFields = {
   modality_slug: "strength",
@@ -202,7 +202,7 @@ export function WorkoutEditor({ row, options }: { row: EditorRow | null; options
         {children}
         {errors[name] && <ErrorText id={`${name}-error`}>{errors[name]}</ErrorText>}
         {differs(name) && (
-          <p className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
+          <p className="flex items-center gap-2 text-[0.78125rem] text-muted-foreground">
             <span className="truncate">
               Source:{" "}
               {sourceValue === null || sourceValue === undefined || sourceValue === ""
@@ -232,11 +232,9 @@ export function WorkoutEditor({ row, options }: { row: EditorRow | null; options
   async function submit() {
     setErrors({});
     setFormError(null);
-    let attrs: Record<string, string | number | boolean>;
-    try {
-      attrs = JSON.parse(attrsText || "{}");
-      if (!attrs || typeof attrs !== "object" || Array.isArray(attrs)) throw new Error();
-    } catch {
+    // In its own function: the React Compiler skips a component that throws inside a try.
+    const attrs = parseAttrs(attrsText);
+    if (!attrs) {
       setFormError(FIX_FIELDS);
       setErrors({ attrs: 'Must be a JSON object, e.g. {"hills": true}' });
       return;
@@ -625,7 +623,7 @@ export function WorkoutEditor({ row, options }: { row: EditorRow | null; options
       </Section>
 
       <Section id="editor-tags" title="Tags">
-        <p className="-mt-1 text-[13.5px] leading-snug text-muted-foreground">
+        <p className="-mt-1 text-[0.84375rem] leading-snug text-muted-foreground">
           Press Enter to add. Known spellings pick the existing tag; anything else creates one.
         </p>
         <div className="flex flex-col gap-5 pt-1">
@@ -644,7 +642,7 @@ export function WorkoutEditor({ row, options }: { row: EditorRow | null; options
                       <li key={chip.slug ?? `new:${chip.label}`}>
                         <Badge
                           variant={chip.slug ? "secondary" : "outline"}
-                          className="h-[26px] gap-1 pr-0.5 text-[13px]"
+                          className="h-6.5 gap-1 pr-0.5 text-[0.8125rem]"
                         >
                           {chip.label}
                           {!chip.slug && <span className="font-normal text-muted-foreground">(new)</span>}
@@ -691,7 +689,7 @@ export function WorkoutEditor({ row, options }: { row: EditorRow | null; options
                 </datalist>
                 {errors[`tags.${kind}`] && <ErrorText id={`tags.${kind}-error`}>{errors[`tags.${kind}`]}</ErrorText>}
                 {edited && (
-                  <p className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
+                  <p className="flex items-center gap-2 text-[0.78125rem] text-muted-foreground">
                     <span className="truncate">
                       Source:{" "}
                       {chipsFor(kind, synced?.tags[kind], options)
@@ -739,7 +737,7 @@ export function WorkoutEditor({ row, options }: { row: EditorRow | null; options
             {errors.attrs && <ErrorText id="attrs-error">{errors.attrs}</ErrorText>}
           </div>
 
-          <label className="flex items-center gap-2.5 text-[14.5px] leading-snug">
+          <label className="flex items-center gap-2.5 text-[0.90625rem] leading-snug">
             <input
               type="checkbox"
               className={checkboxClass}
@@ -752,7 +750,7 @@ export function WorkoutEditor({ row, options }: { row: EditorRow | null; options
       </Section>
 
       {formError && (
-        <ErrorText role="alert" className="text-[13.5px] leading-snug">
+        <ErrorText role="alert" className="text-[0.84375rem] leading-snug">
           {formError}
         </ErrorText>
       )}

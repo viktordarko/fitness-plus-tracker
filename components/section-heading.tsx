@@ -17,11 +17,11 @@ export function SectionHeading({ title, meta, as: Heading = "h2", id, className 
       data-slot="section-heading"
       className={cn("flex items-baseline justify-between gap-3 pt-2.5 rule-top", className)}
     >
-      <Heading id={id} className="font-display text-[23px] leading-[1.1]">
+      <Heading id={id} className="font-display text-[1.4375rem] leading-[1.1]">
         {title}
       </Heading>
       {meta !== undefined && meta !== null && (
-        <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">{meta}</span>
+        <span className="shrink-0 text-[0.8125rem] text-muted-foreground tabular-nums">{meta}</span>
       )}
     </div>
   );

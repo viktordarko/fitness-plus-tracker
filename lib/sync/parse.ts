@@ -232,8 +232,7 @@ function addTagValue(
   const hit = resolver.resolve(kind, raw);
   if (!hit) return;
   collector.addTag(kind, hit.slug, hit.label);
-  if (!tags.has(kind)) tags.set(kind, new Set());
-  tags.get(kind)!.add(hit.slug);
+  tags.getOrInsertComputed(kind, () => new Set()).add(hit.slug);
 }
 
 function toAttr(value: unknown, as: "number" | "boolean" | "text" | "minutes" | undefined): AttrValue {

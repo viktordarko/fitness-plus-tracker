@@ -13,6 +13,7 @@ import { WorkoutRowSkeleton } from "@/components/workouts/workout-row-skeleton";
 import { getViewer } from "@/lib/auth";
 import { parseWorkoutCursor } from "@/lib/cursor";
 import type { Json } from "@/lib/database.types";
+import { dbError } from "@/lib/db-error";
 import { appliedFilters, hrefWithout, stripPerson, type FilterOptions } from "@/lib/filters/applied";
 import { catalogOnly, filterFromSearchParams, type WorkoutFilter } from "@/lib/filters/workout-filter";
 import { formatCount } from "@/lib/format";
@@ -77,7 +78,7 @@ async function listFilter(searchParams: Params): Promise<WorkoutFilter> {
 const countWorkouts = cache(async (filter: string) => {
   const supabase = await catalogClient(await getViewer());
   const { data, error } = await supabase.rpc("count_workouts", { p: JSON.parse(filter) as Json });
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   return data as { total: number; done: number };
 });
 
@@ -128,7 +129,7 @@ async function Filters({ searchParams }: { searchParams: Params }) {
   const filter = await listFilter(searchParams);
   // The same for everybody, so members share the visitors' cached copy: every tick renders this again.
   const { data, error } = await createVisitorClient().rpc("filter_options");
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   const options = data as unknown as FilterOptions;
   const modalities = options.modalities ?? [];
   const modality = filter.modality ?? "";
@@ -191,7 +192,7 @@ async function Filters({ searchParams }: { searchParams: Params }) {
         // The phone gaps keep the chips' 44px hit areas from overlapping.
         <ul
           aria-label="Also filtered by"
-          className="flex flex-wrap gap-x-2 gap-y-[18px] pt-0.5 sm:gap-y-2 md:col-span-full"
+          className="flex flex-wrap gap-x-2 gap-y-4.5 pt-0.5 sm:gap-y-2 md:col-span-full"
         >
           {applied.map((a) => (
             <li key={a.key} className="min-w-0">
@@ -262,7 +263,7 @@ function FiltersSkeleton() {
 
 function ListSkeleton() {
   return (
-    <div aria-hidden className="pt-[9px] rule-top">
+    <div aria-hidden className="pt-2.25 rule-top">
       <Skeleton className="h-4 w-36" />
       <WorkoutRowSkeleton rows={8} className="mt-1.5" />
     </div>

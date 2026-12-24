@@ -11,14 +11,14 @@ const Toaster = ({ ...props }: ToasterProps) => {
       className="toaster group"
       icons={{
         success: (
-          <span className="grid size-[18px] place-items-center rounded-full bg-signal text-signal-foreground">
-            <CheckIcon className="size-[11px]" strokeWidth={3.5} />
+          <span className="grid size-4.5 place-items-center rounded-full bg-signal text-signal-foreground">
+            <CheckIcon className="size-2.75" strokeWidth={3.5} />
           </span>
         ),
-        info: <InfoIcon className="size-[18px] text-muted-foreground" />,
-        warning: <TriangleAlertIcon className="size-[18px] text-foreground" />,
-        error: <CircleXIcon className="size-[18px] text-destructive" />,
-        loading: <Loader2Icon className="size-[18px] animate-spin text-muted-foreground" />,
+        info: <InfoIcon className="size-4.5 text-muted-foreground" />,
+        warning: <TriangleAlertIcon className="size-4.5 text-foreground" />,
+        error: <CircleXIcon className="size-4.5 text-destructive" />,
+        loading: <Loader2Icon className="size-4.5 animate-spin text-muted-foreground" />,
       }}
       style={
         {

@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatWorkoutCursor, isRejectedCursor, type WorkoutCursor } from "@/lib/cursor";
 import type { Database, Json } from "@/lib/database.types";
+import { dbError } from "@/lib/db-error";
 import type { WorkoutFilter } from "@/lib/filters/workout-filter";
 import type { WorkoutPage } from "@/lib/workout-lists";
 
@@ -25,7 +26,7 @@ export async function loadWorkoutPage(
       "id, title, modality_slug, modality_name, person_slug, person_name, release_kind, release_date, episode, duration_min, music_genre, artwork_url, is_done, done_on",
     );
   if (isRejectedCursor(error, cursor)) return null;
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
 
   const rows = data.slice(0, PAGE_SIZE);
   const last = data.length > PAGE_SIZE ? rows.at(-1) : undefined;

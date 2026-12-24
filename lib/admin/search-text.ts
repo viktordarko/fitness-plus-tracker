@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
+import { dbError } from "@/lib/db-error";
 import { buildSearchText } from "@/lib/sync/rows";
 import { TAG_KINDS, type AttrValue, type DetailSection, type WorkoutFields } from "@/lib/sync/types";
 import { paged } from "./paged";
@@ -22,7 +23,7 @@ export async function refreshSearchText(db: Db, workoutIds: string[]): Promise<n
         "id, title, episode, music_genre, description, format_summary, detail_sections, attrs, modalities(name), people(display_name), workout_tags(tags(kind, slug, label))",
       )
       .in("id", ids.slice(i, i + PAGE));
-    if (error) throw new Error(`load workouts for search text: ${error.message}`);
+    if (error) throw dbError(error, "load workouts for search text");
 
     const rows = (data ?? []).map((w) => {
       const tags = w.workout_tags
@@ -52,7 +53,7 @@ export async function refreshSearchText(db: Db, workoutIds: string[]): Promise<n
     });
     if (rows.length === 0) continue;
     const { data: count, error: rpcError } = await db.rpc("admin_set_search_text", { p_rows: rows as unknown as Json });
-    if (rpcError) throw new Error(`save search text: ${rpcError.message}`);
+    if (rpcError) throw dbError(rpcError, "save search text");
     changed += count ?? 0;
   }
   return changed;

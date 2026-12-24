@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { NEW_SECTION, rebaseForm } from "@/lib/admin/form-state";
+import { NEW_SECTION, parseAttrs, rebaseForm } from "@/lib/admin/form-state";
 import {
   editableWorkoutSchema,
   EMPTY_FIELDS,
@@ -151,6 +151,17 @@ describe("fieldErrorsFrom", () => {
       form: expect.any(String),
     });
     expect(errors(input)).toEqual({});
+  });
+});
+
+describe("parseAttrs", () => {
+  it("reads a JSON object, and an empty box as none", () => {
+    expect(parseAttrs('{"hills": true}')).toEqual({ hills: true });
+    expect(parseAttrs("")).toEqual({});
+  });
+
+  it.each(["{", "[1]", "null", "3", '"text"'])("refuses %s", (text) => {
+    expect(parseAttrs(text)).toBeNull();
   });
 });
 

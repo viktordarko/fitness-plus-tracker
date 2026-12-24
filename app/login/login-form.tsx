@@ -41,7 +41,7 @@ export function LoginForm({ next }: { next?: string }) {
           />
         </div>
         {state.error && (
-          <p role="alert" className="text-[13.5px] leading-snug text-destructive">
+          <p role="alert" className="text-[0.84375rem] leading-snug text-destructive">
             {state.error}
           </p>
         )}
@@ -58,7 +58,7 @@ export function LoginForm({ next }: { next?: string }) {
       <input type="hidden" name="email" value={state.email} />
       <input type="hidden" name="next" value={next ?? ""} />
       <input type="hidden" name="code" value={code} />
-      <p className="text-[13.5px] leading-snug text-muted-foreground">
+      <p className="text-[0.84375rem] leading-snug text-muted-foreground">
         If <span className="font-semibold break-all text-foreground">{state.email}</span> has access, a 6-digit code is
         on its way. No email after a few minutes? Check spam, or ask whoever invited you.
       </p>
@@ -83,7 +83,7 @@ export function LoginForm({ next }: { next?: string }) {
         </InputOTP>
       </div>
       {state.error && (
-        <p role="alert" className="text-[13.5px] leading-snug text-destructive">
+        <p role="alert" className="text-[0.84375rem] leading-snug text-destructive">
           {state.error}
         </p>
       )}

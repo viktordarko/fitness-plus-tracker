@@ -22,7 +22,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <Wordmark href="/" className="self-start" />
       <Card className="gap-5 [--card-spacing:--spacing(5)]">
         <CardHeader>
-          <CardTitle as="h1" className="text-[34px] leading-none">
+          <CardTitle as="h1" className="text-[2.125rem] leading-none">
             Sign in
           </CardTitle>
           <CardDescription>We&apos;ll email you a 6-digit code. Access is by invitation.</CardDescription>

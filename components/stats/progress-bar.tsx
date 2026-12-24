@@ -7,10 +7,10 @@ export function ProgressBar({ value, max, className }: { value: number; max: num
     <span
       aria-hidden
       data-slot="progress-bar"
-      className={cn("block h-1 overflow-hidden rounded-[2px] bg-viz-track", className)}
+      className={cn("block h-1 overflow-hidden rounded-xs bg-viz-track", className)}
     >
       <span
-        className={cn("block h-full rounded-[2px] bg-viz-fill", share > 0 && "min-w-1")}
+        className={cn("block h-full rounded-xs bg-viz-fill", share > 0 && "min-w-1")}
         style={{ width: `${share * 100}%` }}
       />
     </span>

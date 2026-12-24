@@ -83,12 +83,12 @@ export function FilterStripSelect({
       data-slot="filter-strip-cell"
       className="@container relative flex min-w-0 flex-col justify-center border-l px-2 transition-colors first:border-l-0 hover:bg-accent has-[select:focus-visible]:bg-accent has-[select:focus-visible]:focus-outline-inset sm:px-2.5"
     >
-      <span aria-hidden className="truncate text-[11.5px] leading-[1.2] font-medium text-muted-foreground">
+      <span aria-hidden className="truncate text-[0.71875rem] leading-[1.2] font-medium text-muted-foreground">
         {label}
       </span>
       <span
         aria-hidden
-        className="flex min-w-0 items-center justify-between gap-1 text-[14.5px] leading-[1.25] font-semibold"
+        className="flex min-w-0 items-center justify-between gap-1 text-[0.90625rem] leading-tight font-semibold"
       >
         <span className="flex min-w-0 items-center gap-1.5">
           {chosen?.modalitySlug && (
@@ -100,7 +100,7 @@ export function FilterStripSelect({
           )}
           <span className="truncate">{chosen ? (chosen.short ?? chosen.label) : null}</span>
         </span>
-        <ChevronDownIcon className="size-[15px] shrink-0 text-muted-foreground max-sm:hidden" strokeWidth={1.75} />
+        <ChevronDownIcon className="size-3.75 shrink-0 text-muted-foreground max-sm:hidden" strokeWidth={1.75} />
       </span>
       <select
         name={name}

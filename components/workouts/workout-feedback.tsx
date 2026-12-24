@@ -98,7 +98,7 @@ export function RatingControls({
             aria-label="Thumbs up"
             onClick={() => like(1)}
           >
-            <ThumbsUpIcon className="size-[18px]" strokeWidth={1.75} />
+            <ThumbsUpIcon className="size-4.5" strokeWidth={1.75} />
           </Button>
           <Button
             type="button"
@@ -109,7 +109,7 @@ export function RatingControls({
             aria-label="Thumbs down"
             onClick={() => like(-1)}
           >
-            <ThumbsDownIcon className="size-[18px]" strokeWidth={1.75} />
+            <ThumbsDownIcon className="size-4.5" strokeWidth={1.75} />
           </Button>
         </div>
       </div>
@@ -312,7 +312,7 @@ export function NoteEditor({ workoutId, viewerId, note }: { workoutId: string; v
         </Label>
         <span
           className={cn(
-            "inline-flex items-center gap-1 text-[12.5px]",
+            "inline-flex items-center gap-1 text-[0.78125rem]",
             status === "error" ? "text-destructive" : "text-muted-foreground",
           )}
           aria-live="polite"
@@ -323,12 +323,12 @@ export function NoteEditor({ workoutId, viewerId, note }: { workoutId: string; v
             "Unsaved"
           ) : status === "error" ? (
             <>
-              <CircleXIcon aria-hidden className="size-[13px]" strokeWidth={2.25} />
+              <CircleXIcon aria-hidden className="size-3.25" strokeWidth={2.25} />
               Not saved
             </>
           ) : body ? (
             <>
-              <CheckIcon aria-hidden className="size-[13px]" strokeWidth={2.5} />
+              <CheckIcon aria-hidden className="size-3.25" strokeWidth={2.5} />
               Saved
             </>
           ) : (
@@ -347,7 +347,7 @@ export function NoteEditor({ workoutId, viewerId, note }: { workoutId: string; v
         onBlur={() => void flush()}
       />
       {signedOut && (
-        <p className="text-[13.5px] leading-snug text-muted-foreground">
+        <p className="text-[0.84375rem] leading-snug text-muted-foreground">
           Your session expired. This tab keeps your text:{" "}
           <Link href={signInHref} className={cn(textLink, "max-sm:tap-target")}>
             Sign in
@@ -360,12 +360,18 @@ export function NoteEditor({ workoutId, viewerId, note }: { workoutId: string; v
           <h3 id={otherId} className="text-sm font-semibold">
             This note was changed somewhere else
           </h3>
-          <p className="text-[13.5px] leading-snug text-muted-foreground">
+          <p className="text-[0.84375rem] leading-snug text-muted-foreground">
             Your text above isn&apos;t saved yet. The other version says:
           </p>
-          <p className="max-h-60 overflow-y-auto text-[15px] leading-[1.55] break-words whitespace-pre-line">
+          <div
+            role="region"
+            aria-label="The other version"
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- not every browser lets the keyboard scroll it otherwise
+            tabIndex={0}
+            className="max-h-60 overflow-y-auto rounded-sm text-[0.9375rem] leading-[1.55] wrap-break-word whitespace-pre-line focus-ring"
+          >
             {other.body}
-          </p>
+          </div>
           <div className="mt-1 flex flex-wrap gap-2">
             <Button type="button" onClick={() => keep(latest.current, other)}>
               Keep mine

@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ViewerCheck } from "@/components/viewer-check";
 import { LocalDoneCount, LocalProgressBar } from "@/components/workouts/local-progress";
 import { getViewer } from "@/lib/auth";
+import { dbError } from "@/lib/db-error";
 import { catalogClient } from "@/lib/supabase/catalog";
 
 export const metadata: Metadata = { title: "Programs" };
@@ -54,7 +55,7 @@ async function Programs() {
     .eq("program_episodes.workouts.archived", false)
     .is("source_missing_at", null)
     .order("name");
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
 
   if (!programs?.length)
     return (
@@ -75,7 +76,7 @@ async function Programs() {
             >
               <span className="flex min-w-0 flex-col gap-1">
                 <span className={`${rowTitle} text-balance`}>{p.name}</span>
-                <span className="meta-dots flex min-w-0 text-[13px] text-muted-foreground tabular-nums">
+                <span className="meta-dots flex min-w-0 text-[0.8125rem] text-muted-foreground tabular-nums">
                   {p.modalities ? (
                     <ModalityMark slug={p.modalities.slug} name={p.modalities.name} />
                   ) : (
@@ -87,7 +88,7 @@ async function Programs() {
                 </span>
               </span>
               {total > 0 && (
-                <span className="flex w-24 flex-col items-end gap-1.5 text-[13px] text-muted-foreground tabular-nums">
+                <span className="flex w-24 flex-col items-end gap-1.5 text-[0.8125rem] text-muted-foreground tabular-nums">
                   <span className="whitespace-nowrap">
                     <b className="font-semibold text-foreground">{viewer ? done : <LocalDoneCount ids={ids} />}</b> of{" "}
                     {total} done

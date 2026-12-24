@@ -2,6 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "../database.types";
+import { dbError } from "../db-error";
 import { PEOPLE_DEFAULTS, WEEKLY_TABLES } from "./config";
 import { mergeWorkout } from "./merge";
 import type { AliasRow } from "./parse";
@@ -20,7 +21,7 @@ export const MAX_REJECTED = 50;
 const ROW_ERROR = /^(21|22|23|54)/;
 
 function check<T>(result: { data: T; error: { message: string } | null }, what: string): T {
-  if (result.error) throw new Error(`${what}: ${result.error.message}`);
+  if (result.error) throw dbError(result.error, what);
   return result.data;
 }
 
@@ -230,7 +231,7 @@ async function writeRows(
     const result = data as { written: number; skipped_override_changed: number };
     return { written: result.written, skipped: result.skipped_override_changed };
   }
-  if (!ROW_ERROR.test(error.code)) throw new Error(`${what}: ${error.message}`);
+  if (!ROW_ERROR.test(error.code)) throw dbError(error, what);
   if (rows.length === 1) {
     reject(rows[0]!, error.message);
     return { written: 0, skipped: 0 };

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { requireAdmin } from "@/lib/auth";
+import { dbError } from "@/lib/db-error";
 import { createClient } from "@/lib/supabase/server";
 import { AdminHeader, ledgerList, ListSkeleton } from "../admin-ui";
 import { PersonRow } from "./person-row";
@@ -48,7 +49,7 @@ async function People({ searchParams }: { searchParams: PageProps<"/admin/people
       `display_name.ilike.%${q.replace(/[%_,()]/g, "")}%,full_name.ilike.%${q.replace(/[%_,()]/g, "")}%`,
     );
   const { data: people, error } = await query;
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
 
   return (
     <div className="flex flex-col gap-4">

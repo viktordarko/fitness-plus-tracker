@@ -23,8 +23,10 @@ export function EmptyState({
       className={cn("flex flex-col items-start gap-1", ruled && "pt-3 rule-top", className)}
       {...props}
     >
-      <Title className="font-display text-[22px] leading-[1.1]">{title}</Title>
-      {description && <p className="max-w-[34em] text-[13.5px] leading-snug text-muted-foreground">{description}</p>}
+      <Title className="font-display text-[1.375rem] leading-[1.1]">{title}</Title>
+      {description && (
+        <p className="max-w-[34em] text-[0.84375rem] leading-snug text-muted-foreground">{description}</p>
+      )}
       {action && <div className="mt-2.5 flex flex-wrap gap-2">{action}</div>}
     </div>
   );

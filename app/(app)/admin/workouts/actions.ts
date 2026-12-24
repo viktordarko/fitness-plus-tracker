@@ -11,6 +11,7 @@ import {
   withAppleIdFromLink,
 } from "@/lib/admin/workout-form";
 import type { Json } from "@/lib/database.types";
+import { dbError } from "@/lib/db-error";
 import { CATALOG_TAG } from "@/lib/supabase/catalog";
 import { loadAliases, loadRefMaps } from "@/lib/sync/apply";
 import { slugify } from "@/lib/sync/normalize";
@@ -98,7 +99,7 @@ export async function saveWorkout(input: SaveWorkoutInput): Promise<SaveWorkoutR
   }
   if (newTags.length) {
     const { error } = await supabase.from("tags").upsert(newTags, { onConflict: "kind,slug", ignoreDuplicates: true });
-    if (error) return { ok: false, error: `Couldn't create tags: ${error.message}` };
+    if (error) return dbFailure(dbError(error, "Couldn't create tags"));
     maps = await loadRefMaps(supabase);
   }
 

@@ -51,48 +51,50 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Contrast notes are WCAG minimums: recheck them when a colour changes. */
+/* light-dark(light, dark). Contrast notes are WCAG minimums for both: recheck them when a colour changes. */
 :root {
-  --background: #f5f2ec;
-  --foreground: #1a1814;
-  --card: #fcfaf6;
-  --card-foreground: #1a1814;
-  --popover: #fcfaf6;
-  --popover-foreground: #1a1814;
-  --primary: #1a1814;
-  --primary-foreground: #f5f2ec;
-  --secondary: #ebe7e0;
-  --secondary-foreground: #1a1814;
-  --muted: #ebe7e0;
-  --muted-foreground: #696257; /* at least 4.5:1 on background, card and muted */
-  --accent: #ebe7e0; /* hover wash */
-  --accent-foreground: #1a1814;
-  --destructive: #a1243d;
-  --border: #ddd9cf;
-  --input: #cdc7bb; /* decorative outline of controls identified by their text */
-  --field: #857d71; /* text-entry outline: at least 3:1 on background, card and accent */
-  --focus: #1a1814;
-  --rule: #1a1814;
-  --toggle: #8d8579; /* undone toggle ring: at least 3:1 on background */
-  --signal: #d05418; /* done and progress */
-  --signal-foreground: #ffffff;
-  --mod-strength: #285388; /* Strength, Core */
-  --mod-intensity: #ab6e9e; /* HIIT, Dance, Kickboxing */
-  --mod-endurance: #117555; /* Cycling, Treadmill, Rowing, Time to Walk/Run */
-  --mod-mind: #8a8b3e; /* Yoga, Pilates, Mindful Cooldown, Meditation */
-  /* Sequential ramp for the share done. Never for text. */
-  --viz-fill: #d05418;
-  --viz-track: #eaddd3;
-  --viz-seq-0: #eaddd3;
-  --viz-seq-1: #d99b76;
-  --viz-seq-2: #db7b4b;
-  --viz-seq-3: #d05418;
-  --viz-seq-4: #973818;
+  --background: light-dark(#f5f2ec, #110f0d);
+  --foreground: light-dark(#1a1814, #ede9e1);
+  --card: light-dark(#fcfaf6, #1a1815);
+  --card-foreground: light-dark(#1a1814, #ede9e1);
+  --popover: light-dark(#fcfaf6, #1f1d1a);
+  --popover-foreground: light-dark(#1a1814, #ede9e1);
+  --primary: light-dark(#1a1814, #ede9e1);
+  --primary-foreground: light-dark(#f5f2ec, #110f0d);
+  --secondary: light-dark(#ebe7e0, #24211d);
+  --secondary-foreground: light-dark(#1a1814, #ede9e1);
+  --muted: light-dark(#ebe7e0, #24211d);
+  --muted-foreground: light-dark(#696257, #a49e94); /* at least 4.5:1 on background, card and muted */
+  --accent: light-dark(#ebe7e0, #24211d); /* hover wash */
+  --accent-foreground: light-dark(#1a1814, #ede9e1);
+  --destructive: light-dark(#a1243d, #f693a0);
+  --border: light-dark(#ddd9cf, #2e2b26);
+  --input: light-dark(#cdc7bb, #3d3934); /* decorative outline of controls identified by their text */
+  --field: light-dark(#857d71, #736e66); /* text-entry outline: at least 3:1 on background, card and accent */
+  --focus: light-dark(#1a1814, #ede9e1);
+  --rule: light-dark(#1a1814, #615d56);
+  --toggle: light-dark(#8d8579, #6d6861); /* undone toggle ring: at least 3:1 on background */
+  --signal: light-dark(#d05418, #f0772d); /* done and progress */
+  --signal-foreground: light-dark(#ffffff, #110f0d);
+  --mod-strength: light-dark(#285388, #4076b9); /* Strength, Core */
+  --mod-intensity: light-dark(#ab6e9e, #bf80b1); /* HIIT, Dance, Kickboxing */
+  --mod-endurance: light-dark(#117555, #2c8766); /* Cycling, Treadmill, Rowing, Time to Walk/Run */
+  --mod-mind: light-dark(#8a8b3e, #9c9e48); /* Yoga, Pilates, Mindful Cooldown, Meditation */
+  /* Sequential ramp for the share done, reversed in dark: more done is lighter. Never for text. */
+  --viz-fill: light-dark(#d05418, #f0772d);
+  --viz-track: light-dark(#eaddd3, #2e241d);
+  --viz-seq-0: light-dark(#eaddd3, #2e241d);
+  --viz-seq-1: light-dark(#d99b76, #703e25);
+  --viz-seq-2: light-dark(#db7b4b, #b1572d);
+  --viz-seq-3: light-dark(#d05418, #f0772d);
+  --viz-seq-4: light-dark(#973818, #f9c191);
   --radius: 0.375rem;
 
-  --app-header-h: 52px;
-  --app-tabbar-h: 54px;
-  --week-header-h: 42px;
+  /* In rem because the text inside them is. */
+  --app-header-h: 3.25rem;
+  --app-tabbar-h: 3.375rem;
+  /* WeekHeader: one line of text-base, its padding and its rule. */
+  --week-header-h: calc(2.5rem + 2px);
   /* 0 on short screens, where week headers don't stick. Same height query as sticky-under-header; change both. */
   --week-header-stuck-h: 0px;
   /* Height of a sticky-save-bar with 44px buttons; change both. */
@@ -102,7 +104,7 @@
 
 @media (width >= 40rem) {
   :root {
-    --app-header-h: 60px;
+    --app-header-h: 3.75rem;
     --page-gutter: 1.75rem;
   }
 }
@@ -113,52 +115,15 @@
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #110f0d;
-    --foreground: #ede9e1;
-    --card: #1a1815;
-    --card-foreground: #ede9e1;
-    --popover: #1f1d1a;
-    --popover-foreground: #ede9e1;
-    --primary: #ede9e1;
-    --primary-foreground: #110f0d;
-    --secondary: #24211d;
-    --secondary-foreground: #ede9e1;
-    --muted: #24211d;
-    --muted-foreground: #a49e94;
-    --accent: #24211d;
-    --accent-foreground: #ede9e1;
-    --destructive: #f693a0;
-    --border: #2e2b26;
-    --input: #3d3934;
-    --field: #736e66; /* at least 3:1 on background, card and accent */
-    --focus: #ede9e1;
-    --rule: #615d56;
-    --toggle: #6d6861; /* at least 3:1 on background */
-    --signal: #f0772d;
-    --signal-foreground: #110f0d;
-    --mod-strength: #4076b9;
-    --mod-intensity: #bf80b1;
-    --mod-endurance: #2c8766;
-    --mod-mind: #9c9e48;
-    /* Reversed in dark: more done is lighter. */
-    --viz-fill: #f0772d;
-    --viz-track: #2e241d;
-    --viz-seq-0: #2e241d;
-    --viz-seq-1: #703e25;
-    --viz-seq-2: #b1572d;
-    --viz-seq-3: #f0772d;
-    --viz-seq-4: #f9c191;
-  }
-}
-
 @layer base {
   * {
     @apply border-border outline-focus;
   }
   html {
+    /* Also picks the side of every light-dark() token. */
     color-scheme: light dark;
+    /* Keeps the page from shifting sideways when a classic scrollbar appears. */
+    scrollbar-gutter: stable;
     @apply font-sans;
     /* Keeps focused elements clear of the sticky chrome (WCAG 2.4.11); 0.5rem leaves room for the focus outline. */
     scroll-padding-top: calc(var(--app-header-h) + env(safe-area-inset-top) + var(--week-header-stuck-h) + 0.5rem);
@@ -313,7 +278,7 @@
   padding: 11px 14px;
   border-radius: var(--radius);
   box-shadow: 0 6px 16px -10px rgb(0 0 0 / 0.25);
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   font-weight: 500;
   line-height: 1.4;
 }
@@ -331,8 +296,8 @@
   font-weight: 400;
 }
 [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] {
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
   margin: 0;
 }
 [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] svg {
@@ -343,7 +308,7 @@
   padding: 2px 0;
   background: transparent;
   color: var(--popover-foreground);
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   font-weight: 600;
   text-decoration: underline;
   text-decoration-thickness: 1px;

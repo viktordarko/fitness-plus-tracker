@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
  * Underlines never use --input: it is too faint. On phones add "max-sm:tap-target" for a 44px touch target.
  */
 
-export const inlineFocus = "rounded-[2px] focus-ring";
+export const inlineFocus = "rounded-xs focus-ring";
 
 export const textLink = cn(
   "font-medium text-foreground underline decoration-muted-foreground decoration-1 underline-offset-3 transition-colors hover:decoration-current",

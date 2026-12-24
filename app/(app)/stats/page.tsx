@@ -12,6 +12,7 @@ import { ViewerCheck } from "@/components/viewer-check";
 import { getViewer } from "@/lib/auth";
 import type { Json } from "@/lib/database.types";
 import { todayIn } from "@/lib/dates";
+import { dbError } from "@/lib/db-error";
 import { filterFromSearchParams, type WorkoutFilter } from "@/lib/filters/workout-filter";
 import { LOCAL_DIMENSIONS, type LocalDimension } from "@/lib/local-stats";
 import { catalogClient, createVisitorClient } from "@/lib/supabase/catalog";
@@ -68,7 +69,7 @@ function SummarySkeleton() {
     <div aria-hidden>
       <StatLedger as="div">
         {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="flex min-h-[104px] flex-col gap-2 pt-[11px] pb-[13px]">
+          <div key={i} className="flex min-h-26 flex-col gap-2 pt-2.75 pb-3.25">
             <Skeleton className="h-3 w-14" />
             <Skeleton className="h-10 w-16" />
             <Skeleton className="mt-auto h-3 w-24" />
@@ -91,7 +92,7 @@ function SectionSkeleton({ height = "h-64" }: { height?: string }) {
 /** Archived workouts, which the figures leave out. A visitor may have ticked one before. */
 const hiddenWorkouts = cache(async (): Promise<string[]> => {
   const { data, error } = await createVisitorClient().from("workouts").select("id").eq("archived", true);
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   return data.map((w) => w.id);
 });
 
@@ -100,7 +101,7 @@ async function Summary() {
   const supabase = await catalogClient(viewer);
   const today = await readerToday();
   const { data, error } = await supabase.rpc("stats_summary", { p_today: today });
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   const stats = data as unknown as SummaryStats;
   if (viewer) return <SummaryView stats={stats} today={today} />;
   return <LocalSummary total={stats.total} today={today} hidden={await hiddenWorkouts()} />;
@@ -120,7 +121,7 @@ async function Filters({ searchParams }: { searchParams: Params }) {
   const dimensions = viewer ? (Object.keys(DIMENSIONS) as Dimension[]) : LOCAL_DIMENSIONS;
   // The same for everybody, so members share the visitors' cached copy.
   const { data, error } = await createVisitorClient().rpc("filter_options");
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   const options = data as {
     modalities?: Array<{ slug: string; name: string }>;
     people?: Array<{ slug: string; name: string; modalities: string[] | null }>;
@@ -190,7 +191,7 @@ const completionRows = cache(async (dim: Dimension, modality: string, person: st
   };
   const supabase = await catalogClient(await getViewer());
   const { data, error } = await supabase.rpc("stats_completion", { p_dim: dim, p: filter as Json });
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   return data;
 });
 
@@ -245,7 +246,7 @@ async function Missing({ searchParams }: { searchParams: Params }) {
   const filter = statsFilter(params);
   const supabase = await catalogClient(viewer);
   const { data, error } = await supabase.rpc("stats_missing", { p: filter as Json });
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
 
   // Completion already shows NoMatch for the whole page.
   if (data.length === 0 && (await matchesNothing(params, filter))) return null;
@@ -265,8 +266,8 @@ async function Calendar({ searchParams }: { searchParams: Params }) {
     supabase.rpc("stats_release_weeks", { p: filter as Json }),
     viewer && supabase.rpc("stats_idle_periods", { p: filter as Json, p_min_weeks: MIN_IDLE_WEEKS }),
   ]);
-  if (weeks.error) throw new Error(weeks.error.message);
-  if (idle?.error) throw new Error(idle.error.message);
+  if (weeks.error) throw dbError(weeks.error);
+  if (idle?.error) throw dbError(idle.error);
   // Completion already shows NoMatch for the whole page.
   if (weeks.data.length === 0 && (await matchesNothing(params, filter))) return null;
   return idle ? (

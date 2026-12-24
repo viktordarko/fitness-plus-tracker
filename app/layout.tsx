@@ -19,6 +19,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  // Also in app/globals.css: this one lets the browser paint a dark page before the stylesheet arrives.
+  colorScheme: "light dark",
   // --background in each scheme (app/globals.css).
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f5f2ec" },

@@ -29,12 +29,12 @@ export function BackLink({ href, className, children, ...props }: ComponentProps
         router.back();
       }}
       className={cn(
-        "tap-target -mt-1.5 -ml-[5px] inline-flex items-center gap-0.5 self-start rounded-sm text-[14.5px] font-medium text-muted-foreground focus-ring transition-colors hover:text-foreground",
+        "tap-target -mt-1.5 -ml-1.25 inline-flex items-center gap-0.5 self-start rounded-sm text-[0.90625rem] font-medium text-muted-foreground focus-ring transition-colors hover:text-foreground",
         className,
       )}
       {...props}
     >
-      <ChevronLeftIcon aria-hidden className="size-[18px]" strokeWidth={2} />
+      <ChevronLeftIcon aria-hidden className="size-4.5" strokeWidth={2} />
       {children}
     </Link>
   );

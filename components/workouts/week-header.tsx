@@ -14,7 +14,7 @@ export interface WeekHeaderProps {
  */
 export function WeekHeader({ title, detail, separator = ", ", aside }: WeekHeaderProps) {
   return (
-    <div className="sticky-under-header z-30 flex items-baseline justify-between gap-3 bg-background pt-[9px] pb-[7px] text-[12.5px] text-muted-foreground tabular-nums rule-top">
+    <div className="sticky-under-header z-30 flex items-baseline justify-between gap-3 bg-background pt-2.25 pb-1.75 text-[0.78125rem] text-muted-foreground tabular-nums rule-top">
       <h2 className="flex min-w-0 items-baseline gap-2">
         <span className="shrink-0 font-display text-base tracking-[0.01em] text-foreground">{title}</span>
         {detail !== undefined && detail !== null && detail !== false && (

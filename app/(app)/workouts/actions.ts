@@ -26,11 +26,10 @@ const FRIENDLY_ERRORS: Record<string, string> = {
 };
 
 function failure(error: { message: string; code?: string }): { ok: false; error: string; code?: string } {
-  return {
-    ok: false,
-    error: FRIENDLY_ERRORS[error.message] ?? "Something went wrong. Try again.",
-    code: error.message,
-  };
+  const friendly = Object.hasOwn(FRIENDLY_ERRORS, error.message) ? FRIENDLY_ERRORS[error.message] : undefined;
+  // Without `details`, which can quote the row: these rows hold people's notes.
+  if (!friendly) console.error("Workout action failed", error.code, error.message);
+  return { ok: false, error: friendly ?? "Something went wrong. Try again.", code: error.message };
 }
 
 const setDoneSchema = z.object({
