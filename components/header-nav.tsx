@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ADMIN_HREF, headerLinkClass, isCurrentSection, NAV_ITEMS } from "./nav-items";
@@ -48,19 +48,19 @@ function NavLinks({ pathname, className }: { pathname: string | null; className?
 }
 
 /** Render it only for admins, in a full-height flex parent, so the current rule lands on the header's edge. */
-export function HeaderAdminLink() {
+export function HeaderAdminLink({ badge }: { badge?: ReactNode }) {
   return (
-    <Suspense fallback={<AdminLink current={false} />}>
-      <CurrentAdminLink />
+    <Suspense fallback={<AdminLink current={false} badge={badge} />}>
+      <CurrentAdminLink badge={badge} />
     </Suspense>
   );
 }
 
-function CurrentAdminLink() {
-  return <AdminLink current={isCurrentSection(usePathname(), ADMIN_HREF)} />;
+function CurrentAdminLink({ badge }: { badge?: ReactNode }) {
+  return <AdminLink current={isCurrentSection(usePathname(), ADMIN_HREF)} badge={badge} />;
 }
 
-function AdminLink({ current }: { current: boolean }) {
+function AdminLink({ current, badge }: { current: boolean; badge?: ReactNode }) {
   return (
     <span
       className={cn(
@@ -76,6 +76,7 @@ function AdminLink({ current }: { current: boolean }) {
         className={cn(headerLinkClass, current && "font-semibold text-foreground")}
       >
         Admin
+        {badge}
       </ButtonLink>
     </span>
   );

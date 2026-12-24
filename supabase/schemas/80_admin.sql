@@ -187,7 +187,7 @@ begin
         from public.workouts w
         join public.modalities m on m.id = w.modality_id
         left join public.people pe on pe.id = w.person_id
-        where w.release_kind = 'weekly' and w.episode is not null and not w.archived and w.source_missing_at is null
+        where w.release_kind = 'weekly' and w.episode is not null and not w.archived
         group by m.name, pe.display_name, w.episode, w.release_date
         having count(*) > 1
       ) s
@@ -203,7 +203,7 @@ begin
         from public.workouts w
         join public.modalities m on m.id = w.modality_id
         left join public.people pe on pe.id = w.person_id
-        where w.release_kind = 'weekly' and w.episode is not null and not w.archived and w.source_missing_at is null
+        where w.release_kind = 'weekly' and w.episode is not null and not w.archived
         group by m.name, pe.display_name, w.episode
         having count(distinct w.release_date) > 1
       ) s
@@ -218,14 +218,14 @@ begin
     ),
     'no_person', (
       select count(*) from public.workouts w join public.modalities m on m.id = w.modality_id
-      where m.has_trainer and w.person_id is null and not w.archived and w.source_missing_at is null
+      where m.has_trainer and w.person_id is null and not w.archived
     ),
     'no_details', (
       select count(*) from public.workouts w
-      where w.description is null and w.detail_sections = '[]'::jsonb and not w.archived and w.source_missing_at is null
+      where w.description is null and w.detail_sections = '[]'::jsonb and not w.archived
     ),
     'no_apple_id', (
-      select count(*) from public.workouts w where w.apple_id is null and not w.archived and w.source_missing_at is null
+      select count(*) from public.workouts w where w.apple_id is null and not w.archived
     )
   );
 end;

@@ -23,7 +23,7 @@ person keeps them up to date by hand. Treat their server and their work with car
   normalizing and planning stay pure and unit-tested.
 - The guard stops a run for review when the source looks broken. The cron never forces; only an admin
   (`/admin/sync`) or `pnpm sync --apply --force` does.
-- Workouts that vanish from the source are marked missing, never deleted. Admin edits are overrides and must
+- Workouts that vanish from the source are marked missing and stay listed until an admin decides. Admin edits are overrides and must
   survive every sync.
 - `pnpm sync` without `--env` targets the project in `.env.local`. Ask before `--apply` against anything but
   the local stack.

@@ -58,9 +58,10 @@ async function Program({ params }: { params: PageProps<"/programs/[slug]">["para
   const { data: program, error } = await supabase
     .from("programs")
     .select(
-      "name, description, modalities(name, slug), program_episodes(position, week, week_theme, workouts(id, title, episode, duration_min, artwork_url, music_genre, release_kind, release_date, modalities(name, slug), people(display_name, slug), user_workouts(is_done, done_on)))",
+      "name, description, modalities(name, slug), program_episodes(position, week, week_theme, workouts!inner(id, title, episode, duration_min, artwork_url, music_genre, release_kind, release_date, modalities(name, slug), people(display_name, slug), user_workouts(is_done, done_on)))",
     )
     .eq("slug", slug)
+    .eq("program_episodes.workouts.archived", false)
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!program) notFound();
@@ -73,9 +74,9 @@ async function Program({ params }: { params: PageProps<"/programs/[slug]">["para
     group.items.push(e);
     weeks.set(key, group);
   }
-  const isDone = (e: (typeof episodes)[number]) => Boolean(e.workouts?.user_workouts.some((u) => u.is_done));
+  const isDone = (e: (typeof episodes)[number]) => e.workouts.user_workouts.some((u) => u.is_done);
   const done = episodes.filter(isDone).length;
-  const ids = episodes.flatMap((e) => (e.workouts ? [e.workouts.id] : []));
+  const ids = episodes.map((e) => e.workouts.id);
   const weekCount = new Set(episodes.map((e) => e.week).filter((w) => w !== null)).size;
 
   return (
@@ -136,7 +137,7 @@ async function Program({ params }: { params: PageProps<"/programs/[slug]">["para
       ) : (
         <div className="mt-7 flex flex-col gap-[18px]">
           {[...weeks.entries()].map(([key, group]) => {
-            const rows = group.items.filter((e) => e.workouts);
+            const rows = group.items;
             const weekDone = rows.filter(isDone).length;
             return (
               <WeekSection

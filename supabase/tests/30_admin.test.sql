@@ -5,7 +5,7 @@ create extension if not exists pgtap with schema extensions;
 truncate public.program_episodes, public.programs, public.workout_tags, public.bulk_action_items, public.bulk_actions,
   public.user_workouts, public.workout_notes, public.comments, public.workouts, public.people, public.tag_aliases,
   public.tags, public.modalities, public.sync_runs cascade;
-select plan(40);
+select plan(47);
 
 -- Seed as the owner (bypasses RLS).
 insert into auth.users (id, email) values
@@ -224,7 +224,49 @@ insert into public.workouts (source, modality_id, release_date, episode, title) 
 select is(
   jsonb_array_length(public.admin_data_issues() -> 'episode_reused'), 1, 'flags an episode number used on two dates'
 );
+
+-- Workouts that left the source: an admin keeps, hides or deletes them.
 reset role;
+insert into public.workouts (id, source, source_base, source_table, source_row_id, modality_id, release_date, title, source_missing_at)
+select ('00000000-0000-0000-0000-00000000040' || n)::uuid, 'seatable', 'weekly', 't1', 'gone' || n, 1, '2026-12-14', 'Gone ' || n, now()
+from generate_series(1, 2) as n;
+insert into public.programs (id, slug, name, source) values ('00000000-0000-0000-0000-0000000004a0', 'gone', 'Gone', 'manual');
+insert into public.program_episodes (program_id, workout_id, position)
+select '00000000-0000-0000-0000-0000000004a0', ('00000000-0000-0000-0000-00000000040' || n)::uuid, n from generate_series(1, 2) as n;
+insert into public.workout_tags (workout_id, tag_id)
+values ('00000000-0000-0000-0000-000000000402', '00000000-0000-0000-0000-0000000000e1');
+insert into public.user_workouts (user_id, workout_id, is_done)
+values ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-000000000401', true);
+
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
+select is_empty(
+  $$update public.workouts set source_missing_reviewed_at = now() where source_missing_at is not null returning id$$,
+  'users cannot decide'
+);
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000cd","role":"authenticated"}';
+select isnt_empty(
+  $$update public.workouts set source_missing_reviewed_at = now() where id = '00000000-0000-0000-0000-000000000401' returning id$$,
+  'admins can'
+);
+select throws_ok(
+  $$delete from public.workouts where id = '00000000-0000-0000-0000-000000000401'$$,
+  '23503', null, 'a workout in somebody else''s log cannot be deleted'
+);
+select is(
+  (select count(*) from public.program_episodes where workout_id = '00000000-0000-0000-0000-000000000401'), 1::bigint,
+  'and stays in its program'
+);
+select isnt_empty(
+  $$delete from public.workouts where id = '00000000-0000-0000-0000-000000000402' returning id$$, 'an unused one can'
+);
+reset role;
+select is_empty(
+  $$select 1 from public.workout_tags where workout_id = '00000000-0000-0000-0000-000000000402'$$, 'with its tags'
+);
+select is_empty(
+  $$select 1 from public.program_episodes where workout_id = '00000000-0000-0000-0000-000000000402'$$, 'and its place in a program'
+);
 
 select * from finish();
 rollback;

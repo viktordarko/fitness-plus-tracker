@@ -19,7 +19,7 @@ Anyone can look around. An account (by invitation) stores your log in the databa
 
 ## How it works
 
-- **Catalog sync.** A weekly job downloads two community-maintained SeaTable bases, plans the changes and applies them. A guard stops the run for review when the source looks broken: a missing table, a field gone blank, many workouts vanishing at once. Admin edits are stored as overrides, so they survive every sync.
+- **Catalog sync.** A weekly job downloads two community-maintained SeaTable bases, plans the changes and applies them. A guard stops the run for review when the source looks broken: a missing table, a field gone blank, many workouts vanishing at once. A workout that leaves the source stays listed until an admin decides to keep, hide or delete it. Admin edits are stored as overrides, so they survive every sync.
 - **Access.** Only the server talks to Supabase, and row level security decides what each role sees: visitors read the catalog, users their own log. pgTAP tests check the policies and grants.
 - **Bulk check-off.** Mark a series at once ("Strength with Kyle, episodes 100–300") after a preview. Undo works back from the latest change and keeps workouts you changed since.
 - **Free-tier friendly.** Signed-out reads are cached for an hour and crawlers are kept out of the catalog, so public traffic barely reaches the database.

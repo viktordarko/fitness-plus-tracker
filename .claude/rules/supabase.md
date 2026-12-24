@@ -42,7 +42,8 @@ The project runs Supabase CLI 3.x with the pg-delta diff engine (`experimental.p
 - Nothing is granted by default, here (`auto_expose_new_tables: false`) or on new cloud projects: every new table,
   sequence or RPC needs explicit grants in `90_policies.sql` and a pgTAP test in `supabase/tests/` (update `plan(n)`).
   Never `grant ... on all tables`: it would let users change `profiles.role`.
-- Workouts that leave the source are marked missing, never deleted. Admin edits live in `overrides` and must
+- Workouts that leave the source are marked missing and stay listed. Only an admin hides or deletes them (`/admin`),
+  and one with history can't be deleted. Admin edits live in `overrides` and must
   survive a sync.
 
 ## Safety

@@ -665,6 +665,7 @@ export type Database = {
           source_base: string | null;
           source_ctime: string | null;
           source_missing_at: string | null;
+          source_missing_reviewed_at: string | null;
           source_mtime: string | null;
           source_notes: string | null;
           source_row_id: string | null;
@@ -706,6 +707,7 @@ export type Database = {
           source_base?: string | null;
           source_ctime?: string | null;
           source_missing_at?: string | null;
+          source_missing_reviewed_at?: string | null;
           source_mtime?: string | null;
           source_notes?: string | null;
           source_row_id?: string | null;
@@ -746,6 +748,7 @@ export type Database = {
           source_base?: string | null;
           source_ctime?: string | null;
           source_missing_at?: string | null;
+          source_missing_reviewed_at?: string | null;
           source_mtime?: string | null;
           source_notes?: string | null;
           source_row_id?: string | null;
@@ -846,6 +849,7 @@ export type Database = {
           source_base: string | null;
           source_ctime: string | null;
           source_missing_at: string | null;
+          source_missing_reviewed_at: string | null;
           source_mtime: string | null;
           source_notes: string | null;
           source_row_id: string | null;

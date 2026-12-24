@@ -1,8 +1,8 @@
 "use server";
 
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
-import { adminClient, dbFailure } from "@/lib/admin/action";
+import { adminClient, dbFailure, type AdminResult } from "@/lib/admin/action";
 import {
   editableWorkoutSchema,
   fieldErrorsFrom,
@@ -148,4 +148,38 @@ export async function saveWorkout(input: SaveWorkoutInput): Promise<SaveWorkoutR
   }
   updateTag(CATALOG_TAG);
   return { ok: true, id: savedId };
+}
+
+const decisionSchema = z.object({ id: z.uuid(), decision: z.enum(["keep", "hide", "delete"]) });
+
+/** What to do with a workout that left the source. A row that the sync has restored meanwhile is refused. */
+export async function decideGoneWorkout(input: z.input<typeof decisionSchema>): Promise<AdminResult> {
+  const admin = await adminClient();
+  if (!admin.ok) return admin;
+  const { supabase } = admin;
+  const parsed = decisionSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Invalid input." };
+  const { id, decision } = parsed.data;
+
+  const workouts = supabase.from("workouts");
+  const change =
+    decision === "delete"
+      ? workouts.delete()
+      : workouts.update({
+          source_missing_reviewed_at: new Date().toISOString(),
+          ...(decision === "hide" && { archived: true }),
+        });
+  const { data, error } = await change.eq("id", id).not("source_missing_at", "is", null).select("id");
+  // Everything a person records about a workout blocks its deletion.
+  if (error?.code === "23503")
+    return {
+      ok: false,
+      error: "Somebody ticked, rated or wrote about this workout. Hide it instead.",
+    };
+  if (error) return dbFailure(error);
+  if (!data.length)
+    return { ok: false, error: "This workout is back in the source or already deleted. Reload the page." };
+  if (decision === "keep") refresh();
+  else updateTag(CATALOG_TAG);
+  return { ok: true, data: undefined };
 }

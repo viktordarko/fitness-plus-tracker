@@ -50,7 +50,8 @@ async function Programs() {
   const supabase = await catalogClient(viewer);
   const { data: programs, error } = await supabase
     .from("programs")
-    .select("slug, name, modalities(name, slug), program_episodes(workout_id, workouts(user_workouts(is_done)))")
+    .select("slug, name, modalities(name, slug), program_episodes(workout_id, workouts!inner(user_workouts(is_done)))")
+    .eq("program_episodes.workouts.archived", false)
     .is("source_missing_at", null)
     .order("name");
   if (error) throw new Error(error.message);
@@ -65,7 +66,7 @@ async function Programs() {
       {programs.map((p) => {
         const ids = p.program_episodes.map((e) => e.workout_id);
         const total = ids.length;
-        const done = p.program_episodes.filter((e) => e.workouts?.user_workouts.some((u) => u.is_done)).length;
+        const done = p.program_episodes.filter((e) => e.workouts.user_workouts.some((u) => u.is_done)).length;
         return (
           <li key={p.slug}>
             <Link

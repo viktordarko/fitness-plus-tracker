@@ -88,12 +88,9 @@ function SectionSkeleton({ height = "h-64" }: { height?: string }) {
   );
 }
 
-/** Workouts that the figures leave out: archived, or gone from the source. A visitor may have ticked one before. */
+/** Archived workouts, which the figures leave out. A visitor may have ticked one before. */
 const hiddenWorkouts = cache(async (): Promise<string[]> => {
-  const { data, error } = await createVisitorClient()
-    .from("workouts")
-    .select("id")
-    .or("archived.is.true,source_missing_at.not.is.null");
+  const { data, error } = await createVisitorClient().from("workouts").select("id").eq("archived", true);
   if (error) throw new Error(error.message);
   return data.map((w) => w.id);
 });

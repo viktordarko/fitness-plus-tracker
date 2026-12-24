@@ -5,7 +5,7 @@ create extension if not exists pgtap with schema extensions;
 truncate public.program_episodes, public.programs, public.workout_tags, public.bulk_action_items, public.bulk_actions,
   public.user_workouts, public.workout_notes, public.comments, public.workouts, public.people, public.tag_aliases,
   public.tags, public.modalities, public.sync_runs cascade;
-select plan(25);
+select plan(30);
 
 insert into public.modalities (slug, name) values ('strength', 'Strength');
 insert into public.tags (id, kind, slug, label) values
@@ -111,6 +111,33 @@ select is(
   pg_temp.sync_program('[{"workout_id": "00000000-0000-0000-0000-000000000101", "position": 1}, {"workout_id": "00000000-0000-0000-0000-000000000302", "position": 2}]'),
   array['Admin title', 'First by hand'],
   'as many episodes from the source replace those added by hand'
+);
+update public.workouts set source_missing_at = now() where id = '00000000-0000-0000-0000-000000000302';
+select is(
+  pg_temp.sync_program('[{"workout_id": "00000000-0000-0000-0000-000000000101", "position": 1}]'),
+  array['First by hand', 'Admin title'],
+  'an episode gone from the source stays in its program'
+);
+insert into public.workouts (id, source, source_base, source_table, source_row_id, modality_id, release_kind, episode, title)
+select '00000000-0000-0000-0000-000000000303', 'seatable', 'programs', 'p1', 'r303', modality_id, 'program', 3, 'New' from t_ctx;
+update public.workouts set episode = 2 where id = '00000000-0000-0000-0000-000000000101';
+select is(
+  pg_temp.sync_program('[{"workout_id": "00000000-0000-0000-0000-000000000101", "position": 1}, {"workout_id": "00000000-0000-0000-0000-000000000303", "position": 2}]'),
+  array['First by hand', 'Admin title', 'New'], 'also when the source lists as many'
+);
+update public.workouts set source_missing_at = now() where id = '00000000-0000-0000-0000-000000000303';
+select is(
+  pg_temp.sync_program('[{"workout_id": "00000000-0000-0000-0000-000000000303", "position": 1}]'),
+  array['First by hand', 'New'], 'a listed episode whose workout still counts as gone does not fail the run'
+);
+delete from public.workouts where id = '00000000-0000-0000-0000-000000000303';
+update public.workouts set archived = true where id = '00000000-0000-0000-0000-000000000302';
+select is(
+  pg_temp.sync_program('[{"workout_id": "00000000-0000-0000-0000-000000000101", "position": 1}]'),
+  array['Admin title'], 'until an admin hides it'
+);
+select is(
+  (select array_agg(position::int) from public.program_episodes), array[1], 'and the numbers start at one again'
 );
 select is(
   public.sync_apply_programs((select run_id from t_ctx), '[]') ->> 'marked_missing',

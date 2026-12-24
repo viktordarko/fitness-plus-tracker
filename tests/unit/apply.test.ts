@@ -96,6 +96,17 @@ describe("applyPlan apple_id conflicts", () => {
     expect(db.calls).toEqual(["sync_release_apple_ids", "sync_apply_workouts", "soft-delete"]);
   });
 
+  it("asks for a new decision when a row that an admin kept leaves the source again", async () => {
+    const kept = { source_missing_reviewed_at: "2026-11-02T00:00:00Z" };
+    const db = new FakeDb([row("RA", { episode: 41 }, kept), row("RB", { episode: 42 })]);
+    const { result } = await db.sync([source("RB", { episode: 42 })]);
+    expect(result.softDeleted).toBe(1);
+    expect(db.rows.get("RA")).toMatchObject({
+      source_missing_at: expect.any(String),
+      source_missing_reviewed_at: null,
+    });
+  });
+
   it("leaves the id with a live row, and later runs neither rewrite nor fail", async () => {
     const db = new FakeDb([row("RL", { apple_id: "555", episode: 1 }), row("RN", { episode: 2 })]);
     const next = [source("RL", { apple_id: "555", episode: 1 }), source("RN", { apple_id: "555", episode: 2 })];

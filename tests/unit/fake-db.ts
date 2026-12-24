@@ -17,6 +17,7 @@ export interface FakeRow {
   synced_hash: string;
   overrides: Overrides;
   source_missing_at: string | null;
+  source_missing_reviewed_at?: string | null;
 }
 
 type Row = Record<string, unknown>;

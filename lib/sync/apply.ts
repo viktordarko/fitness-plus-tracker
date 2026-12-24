@@ -317,7 +317,7 @@ export async function applyPlan(
     const data = check(
       await db
         .from("workouts")
-        .update({ source_missing_at: now, last_sync_run_id: runId })
+        .update({ source_missing_at: now, source_missing_reviewed_at: null, last_sync_run_id: runId })
         .in("id", ids.slice(i, i + ID_CHUNK))
         .is("source_missing_at", null)
         .select("id"),

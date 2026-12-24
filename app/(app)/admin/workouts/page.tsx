@@ -13,6 +13,7 @@ import { formatDay } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { AdminHeader, ledgerList, ListSkeleton, rowLink, rowMeta, rowTitle } from "../admin-ui";
+import { GoneActions } from "./gone-actions";
 
 export const metadata: Metadata = { title: "Catalog" };
 
@@ -60,23 +61,25 @@ async function Results({ searchParams }: { searchParams: Params }) {
   let query = supabase
     .from("workouts")
     .select(
-      "id, title, release_date, episode, source, overrides, archived, source_missing_at, modalities!inner(name, slug, has_trainer)",
+      "id, title, release_date, episode, source, overrides, archived, source_missing_at, source_missing_reviewed_at, modalities!inner(name, slug, has_trainer)",
     )
-    .order("release_date", { ascending: false, nullsFirst: false })
-    .order("id")
     .limit(100);
   if (q) query = query.textSearch("search_tsv", q, { type: "websearch", config: "english" });
   if (view === "edited") query = query.neq("overrides", "{}").eq("source", "seatable");
   if (view === "manual") query = query.eq("source", "manual");
-  if (view === "missing") query = query.not("source_missing_at", "is", null);
+  if (view === "missing")
+    query = query
+      .not("source_missing_at", "is", null)
+      // Those to check first.
+      .order("archived")
+      .order("source_missing_reviewed_at", { ascending: false, nullsFirst: true });
   if (view === "archived") query = query.eq("archived", true);
-  // Must match admin_data_issues(): live rows only.
-  if (view === "no_person" || view === "no_details" || view === "no_apple_id")
-    query = query.eq("archived", false).is("source_missing_at", null);
+  // Must match admin_data_issues(): visible rows only.
+  if (view === "no_person" || view === "no_details" || view === "no_apple_id") query = query.eq("archived", false);
   if (view === "no_person") query = query.is("person_id", null).eq("modalities.has_trainer", true);
   if (view === "no_details") query = query.is("description", null).eq("detail_sections", "[]");
   if (view === "no_apple_id") query = query.is("apple_id", null);
-  const { data: rows, error } = await query;
+  const { data: rows, error } = await query.order("release_date", { ascending: false, nullsFirst: false }).order("id");
   if (error) throw new Error(error.message);
 
   return (
@@ -99,10 +102,16 @@ async function Results({ searchParams }: { searchParams: Params }) {
         </NativeSelect>
         <Button type="submit">Search</Button>
       </form>
+      {view === "missing" && (
+        <p className="max-w-[40em] text-sm leading-normal text-pretty text-muted-foreground">
+          The community tables no longer list these workouts. They stay in the lists and stats until you hide or delete
+          them. One that somebody ticked, rated or wrote about can only be hidden.
+        </p>
+      )}
       {rows && rows.length > 0 ? (
         <ul className={ledgerList}>
           {rows.map((w) => (
-            <li key={w.id}>
+            <li key={w.id} className={cn(view === "missing" && "pb-3")}>
               <Link href={`/admin/workouts/${w.id}`} className={cn("flex items-center gap-3 py-3", rowLink)}>
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className={cn("truncate", rowTitle)}>{w.title}</span>
@@ -119,15 +128,26 @@ async function Results({ searchParams }: { searchParams: Params }) {
                   {w.source === "seatable" && Object.keys((w.overrides as object) ?? {}).length > 0 && (
                     <Badge variant="secondary">Edited</Badge>
                   )}
-                  {w.source_missing_at && (
+                  {w.source_missing_at && !w.archived && !w.source_missing_reviewed_at && (
                     <Badge variant="destructive">
                       <CircleAlertIcon aria-hidden data-icon="inline-start" />
-                      Gone from source
+                      {view === "missing" ? "To check" : "Gone from source"}
                     </Badge>
+                  )}
+                  {w.source_missing_at && !w.archived && w.source_missing_reviewed_at && (
+                    <Badge variant="outline">Kept</Badge>
                   )}
                   {w.archived && <Badge variant="outline">Archived</Badge>}
                 </span>
               </Link>
+              {view === "missing" && (
+                <GoneActions
+                  id={w.id}
+                  title={w.title}
+                  canKeep={!w.archived && !w.source_missing_reviewed_at}
+                  canHide={!w.archived}
+                />
+              )}
             </li>
           ))}
         </ul>

@@ -5,7 +5,7 @@ create extension if not exists pgtap with schema extensions;
 truncate public.program_episodes, public.programs, public.workout_tags, public.bulk_action_items, public.bulk_actions,
   public.user_workouts, public.workout_notes, public.comments, public.workouts, public.people, public.tag_aliases,
   public.tags, public.modalities, public.sync_runs cascade;
-select plan(49);
+select plan(52);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'a@example.test'),
@@ -33,9 +33,9 @@ from public.modalities m, public.people p, (values
   ('00000000-0000-0000-0000-000000000015', null, null, 'Yoga day two', 'program')
 ) as x(id, on_date, ep, title, kind)
 where m.slug = 'yoga' and p.slug = 'gregg';
--- Hidden: archived, and gone from the source.
+-- Hidden: archived, one of them also gone from the source.
 insert into public.workouts (source, modality_id, release_date, episode, title, archived, source_missing_at)
-select 'manual', m.id, '2024-01-01', 90 + n, 'Hidden ' || n, n = 1, case when n = 2 then now() end
+select 'manual', m.id, '2024-01-01', 90 + n, 'Hidden ' || n, true, case when n = 2 then now() end
 from public.modalities m, generate_series(1, 2) as n where m.slug = 'strength';
 insert into public.workout_tags (workout_id, tag_id) values
   ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000f1'),
@@ -224,6 +224,21 @@ select is(
   array['gregg', 'kyle'], 'filter options list trainers by name'
 );
 select is(public.filter_options() -> 'durations', '[20, 30]'::jsonb, 'and the durations in use');
+
+-- A workout that left the source is listed and counted like any other, until an admin archives it.
+reset role;
+create temp table t_total as select (public.stats_summary('2024-03-05') ->> 'total')::int as n;
+grant select on t_total to authenticated;
+insert into public.workouts (id, source, source_base, source_table, source_row_id, modality_id, release_date, episode, title,
+  duration_min, source_missing_at)
+select '00000000-0000-0000-0000-000000000021', 'seatable', 'weekly', 't1', 'gone', m.id, '2024-04-01', 50, 'Gone', 45, now()
+from public.modalities m where m.slug = 'strength';
+set local role authenticated;
+select is(pg_temp.ids('{"released_from": "2024-04-01"}'), '21', 'a workout gone from the source stays listed');
+select is(
+  (public.stats_summary('2024-03-05') ->> 'total')::int, (select n + 1 from t_total), 'and in the stats'
+);
+select ok(public.filter_options() -> 'durations' @> '[45]', 'and in the filter options');
 
 reset role;
 select * from finish();

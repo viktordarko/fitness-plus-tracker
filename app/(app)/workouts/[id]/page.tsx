@@ -112,7 +112,7 @@ async function Workout({ params }: { params: PageProps<"/workouts/[id]">["params
       </Badge>
     ),
     w.source_missing_at && (
-      <Badge key="missing" variant="destructive">
+      <Badge key="missing" variant="outline">
         No longer in the source catalog
       </Badge>
     ),

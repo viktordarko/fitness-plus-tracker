@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { Section } from "@/components/section-heading";
+import { countToCheck } from "@/lib/admin/gone-from-source";
 import { requireAdmin } from "@/lib/auth";
 import { formatDay } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
@@ -36,7 +37,7 @@ function Figure({ value }: { value: number | null }) {
 async function Overview() {
   await requireAdmin();
   const supabase = await createClient();
-  const [lastSync, edited, manual, missing] = await Promise.all([
+  const [lastSync, edited, manual, missing, toCheck] = await Promise.all([
     supabase
       .from("sync_runs")
       .select("id, status, started_at")
@@ -52,6 +53,7 @@ async function Overview() {
       .neq("overrides", "{}"),
     supabase.from("workouts").select("id", { count: "exact", head: true }).eq("source", "manual"),
     supabase.from("workouts").select("id", { count: "exact", head: true }).not("source_missing_at", "is", null),
+    countToCheck(),
   ]);
   for (const { error } of [lastSync, edited, manual, missing]) if (error) throw new Error(error.message);
   const lastRun = lastSync.data;
@@ -92,9 +94,15 @@ async function Overview() {
       title: "Gone from source",
       detail: (
         <>
-          <Figure value={missing.count} /> no longer in the catalog
+          <Figure value={missing.count} /> no longer in the source
+          {toCheck > 0 && (
+            <>
+              , <Figure value={toCheck} /> to check
+            </>
+          )}
         </>
       ),
+      badge: toCheck > 0 ? "needs_review" : undefined,
     },
     { href: "/admin/workouts", title: "Browse and edit the catalog", detail: "Search, edit, add" },
   ];

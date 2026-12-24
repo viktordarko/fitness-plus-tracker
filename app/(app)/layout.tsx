@@ -4,10 +4,12 @@ import { HeaderAdminLink, HeaderNav } from "@/components/header-nav";
 import { MobileTabs } from "@/components/mobile-tabs";
 import { headerLinkClass } from "@/components/nav-items";
 import { TimeZoneCookie } from "@/components/time-zone-cookie";
+import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LayoutViewer } from "@/components/viewer-sync";
 import { Wordmark } from "@/components/wordmark";
+import { countToCheck } from "@/lib/admin/gone-from-source";
 import { getViewer, type Viewer } from "@/lib/auth";
 import { signOut } from "../login/actions";
 
@@ -36,6 +38,24 @@ async function VisitorNotice() {
   );
 }
 
+/** Tells an admin, on every page, that workouts wait for a decision. A failed count must not take the header down. */
+async function ToCheckBadge() {
+  let count = 0;
+  try {
+    count = await countToCheck();
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error(error);
+  }
+  if (count === 0) return null;
+  return (
+    <Badge variant="destructive" className="h-5 px-1.5">
+      {count}
+      <span className="sr-only"> to check</span>
+    </Badge>
+  );
+}
+
 async function ViewerMenu() {
   const viewer = await layoutViewer();
   if (!viewer) {
@@ -47,7 +67,15 @@ async function ViewerMenu() {
   }
   return (
     <div className="flex h-full items-center gap-0.5">
-      {viewer !== "unknown" && viewer.role === "admin" && <HeaderAdminLink />}
+      {viewer !== "unknown" && viewer.role === "admin" && (
+        <HeaderAdminLink
+          badge={
+            <Suspense>
+              <ToCheckBadge />
+            </Suspense>
+          }
+        />
+      )}
       <form action={signOut}>
         <Button type="submit" size="sm" variant="ghost" className={headerLinkClass}>
           Sign out

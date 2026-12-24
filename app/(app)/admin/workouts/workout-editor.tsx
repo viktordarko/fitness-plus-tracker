@@ -305,7 +305,12 @@ export function WorkoutEditor({ row, options }: { row: EditorRow | null; options
     >
       {(base?.missing || synced) && (
         <div className="flex flex-col gap-3">
-          {base?.missing && <Notice>This workout is no longer in the source catalog.</Notice>}
+          {base?.missing && (
+            <Notice>
+              The community tables no longer list this workout.{" "}
+              {base.archived ? "You hid it from lists and stats." : "It stays in the lists until you hide it below."}
+            </Notice>
+          )}
           {synced && (
             <p className="max-w-[40em] text-sm leading-normal text-pretty text-muted-foreground">
               Synced from the community catalog. Fields you change are kept across syncs; &quot;Reset&quot; goes back to

@@ -90,7 +90,7 @@ create table public.workouts (
   overrides jsonb not null default '{}' check (jsonb_typeof(overrides) = 'object'),
   source_ctime timestamptz,
   source_mtime timestamptz,
-  -- The row left the source. Never deleted: user history references it.
+  -- The row left the source. It stays listed until an admin hides (archived) or deletes it.
   source_missing_at timestamptz,
   archived boolean not null default false,
   search_text text not null default '',
@@ -98,6 +98,8 @@ create table public.workouts (
   last_sync_run_id bigint,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  -- When an admin decided about a row that left the source. The sync clears it when the row leaves again.
+  source_missing_reviewed_at timestamptz,
   constraint workouts_source_key unique (source_base, source_table, source_row_id),
   constraint workouts_source_fields check (
     (source = 'seatable' and source_base is not null and source_table is not null and source_row_id is not null)
@@ -117,7 +119,10 @@ create index workouts_release_week_idx on public.workouts (release_week);
 create index workouts_person_idx on public.workouts (person_id);
 create index workouts_search_tsv_idx on public.workouts using gin (search_tsv);
 create index workouts_title_trgm_idx on public.workouts using gin (title extensions.gin_trgm_ops);
-create index workouts_visible_idx on public.workouts (modality_id, release_kind) where not archived and source_missing_at is null;
+create index workouts_visible_idx on public.workouts (modality_id, release_kind) where not archived;
+-- Counted in the header of every page an admin opens.
+create index workouts_missing_to_check_idx on public.workouts (id)
+  where source_missing_at is not null and source_missing_reviewed_at is null and not archived;
 
 -- The raw source row, for debugging. Apart from workouts, which everyone can read: the export is never republished.
 create table public.workout_source_raw (
@@ -157,7 +162,7 @@ for each row execute function public.set_updated_at();
 
 create table public.program_episodes (
   program_id uuid not null references public.programs (id) on delete cascade,
-  workout_id uuid not null references public.workouts (id) on delete restrict,
+  workout_id uuid not null references public.workouts (id) on delete cascade,
   position smallint not null check (position >= 1),
   week smallint check (week is null or week >= 1),
   week_theme text,

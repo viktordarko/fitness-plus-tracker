@@ -21,7 +21,6 @@ as $$
   join public.modalities m on m.id = w.modality_id
   left join public.people pe on pe.id = w.person_id
   where not w.archived
-    and w.source_missing_at is null
     and (k.release_kind = 'all' or w.release_kind::text = k.release_kind)
     and (p ->> 'modality' is null or m.slug = p ->> 'modality')
     and (
@@ -198,7 +197,7 @@ as $$
     'modalities', (
       select coalesce(jsonb_agg(jsonb_build_object('slug', m.slug, 'name', m.name, 'kind', m.kind) order by m.sort, m.name), '[]')
       from public.modalities m
-      where exists (select 1 from public.workouts w where w.modality_id = m.id and not w.archived and w.source_missing_at is null)
+      where exists (select 1 from public.workouts w where w.modality_id = m.id and not w.archived)
     ),
     'people', (
       select coalesce(jsonb_agg(x order by x ->> 'name'), '[]')
@@ -208,20 +207,20 @@ as $$
           'modalities', (
             select jsonb_agg(distinct m.slug)
             from public.workouts w join public.modalities m on m.id = w.modality_id
-            where w.person_id = pe.id and not w.archived and w.source_missing_at is null
+            where w.person_id = pe.id and not w.archived
           )
         ) as x
         from public.people pe
-        where exists (select 1 from public.workouts w where w.person_id = pe.id and not w.archived and w.source_missing_at is null)
+        where exists (select 1 from public.workouts w where w.person_id = pe.id and not w.archived)
       ) s
     ),
     'durations', (
       select coalesce(jsonb_agg(distinct w.duration_min order by w.duration_min), '[]')
-      from public.workouts w where w.duration_min is not null and not w.archived and w.source_missing_at is null
+      from public.workouts w where w.duration_min is not null and not w.archived
     ),
     'music', (
       select coalesce(jsonb_agg(distinct w.music_genre order by w.music_genre), '[]')
-      from public.workouts w where w.music_genre is not null and not w.archived and w.source_missing_at is null
+      from public.workouts w where w.music_genre is not null and not w.archived
     ),
     'tags', (
       select coalesce(jsonb_object_agg(k.kind, k.items), '{}')
@@ -231,7 +230,7 @@ as $$
           select t.kind, t.slug, t.label, count(*) as n
           from public.tags t
           join public.workout_tags wt on wt.tag_id = t.id
-          join public.workouts w on w.id = wt.workout_id and not w.archived and w.source_missing_at is null
+          join public.workouts w on w.id = wt.workout_id and not w.archived
           group by t.kind, t.slug, t.label
         ) t
         group by t.kind
