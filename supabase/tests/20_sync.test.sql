@@ -5,7 +5,7 @@ create extension if not exists pgtap with schema extensions;
 truncate public.program_episodes, public.programs, public.workout_tags, public.bulk_action_items, public.bulk_actions,
   public.user_workouts, public.workout_notes, public.comments, public.workouts, public.people, public.tag_aliases,
   public.tags, public.modalities, public.sync_runs cascade;
-select plan(22);
+select plan(25);
 
 insert into public.modalities (slug, name) values ('strength', 'Strength');
 insert into public.tags (id, kind, slug, label) values
@@ -75,6 +75,42 @@ select is(
     'episodes', jsonb_build_array(jsonb_build_object('workout_id', '00000000-0000-0000-0000-000000000101', 'position', 1, 'week', 1, 'week_theme', 'Foundations'))
   ))) ->> 'episodes',
   '1', 'programs and their episodes are written'
+);
+
+insert into public.workouts (id, source, source_base, source_table, modality_id, release_kind, episode, title)
+select '00000000-0000-0000-0000-000000000301', 'manual', 'programs', 'p1', modality_id, 'program', 2, 'Added by hand' from t_ctx;
+insert into public.program_episodes (program_id, workout_id, position)
+select id, '00000000-0000-0000-0000-000000000301', 2 from public.programs;
+create or replace function pg_temp.sync_program(p_episodes jsonb)
+returns text[] language plpgsql as $$
+begin
+  perform public.sync_apply_programs((select run_id from t_ctx), jsonb_build_array(jsonb_build_object(
+    'source_table', 'p1', 'slug', 'three-weeks', 'name', 'Three Weeks', 'modality_id', (select modality_id from t_ctx),
+    'episodes', p_episodes
+  )));
+  return array(select w.title from public.program_episodes pe join public.workouts w on w.id = pe.workout_id order by pe.position);
+end;
+$$;
+select is(
+  pg_temp.sync_program('[]'), array['Added by hand'],
+  'without episodes in the source, a program keeps those added by hand and loses the synced ones'
+);
+insert into public.workouts (id, source, modality_id, release_kind, episode, title)
+select '00000000-0000-0000-0000-000000000302', 'manual', modality_id, 'program', 1, 'First by hand' from t_ctx;
+insert into public.program_episodes (program_id, workout_id, position)
+select id, '00000000-0000-0000-0000-000000000302', 1 from public.programs;
+select is(
+  pg_temp.sync_program('[{"workout_id": "00000000-0000-0000-0000-000000000101", "position": 1}]'),
+  array['First by hand', 'Added by hand', 'Admin title'],
+  'when the source lists only some episodes, those added by hand stay, ordered by episode'
+);
+delete from public.program_episodes where workout_id = '00000000-0000-0000-0000-000000000302';
+update public.workouts set source = 'seatable', source_base = 'programs', source_table = 'p1', source_row_id = 'r302'
+where id = '00000000-0000-0000-0000-000000000302';
+select is(
+  pg_temp.sync_program('[{"workout_id": "00000000-0000-0000-0000-000000000101", "position": 1}, {"workout_id": "00000000-0000-0000-0000-000000000302", "position": 2}]'),
+  array['Admin title', 'First by hand'],
+  'as many episodes from the source replace those added by hand'
 );
 select is(
   public.sync_apply_programs((select run_id from t_ctx), '[]') ->> 'marked_missing',

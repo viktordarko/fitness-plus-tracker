@@ -101,7 +101,9 @@ async function Program({ params }: { params: PageProps<"/programs/[slug]">["para
           {program.name}
         </h1>
         {program.description && (
-          <p className="mt-3.5 max-w-[40em] text-base leading-[1.55] text-pretty">{program.description}</p>
+          <p className="mt-3.5 max-w-[40em] text-base leading-[1.55] text-pretty whitespace-pre-line">
+            {program.description}
+          </p>
         )}
         {episodes.length > 0 && (
           <StatLedger layout="row" className="mt-5">

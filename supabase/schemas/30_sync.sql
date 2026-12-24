@@ -214,10 +214,30 @@ begin
       updated_at = now()
     returning p.id into v_id;
 
-    delete from public.program_episodes where program_id = v_id;
+    -- Episodes added by hand stay until the source lists as many.
+    delete from public.program_episodes pe using public.workouts w
+    where pe.program_id = v_id and w.id = pe.workout_id
+      and (
+        w.source = 'seatable'
+        or jsonb_array_length(coalesce(v_program -> 'episodes', '[]'))
+          >= (select count(*) from public.program_episodes where program_id = v_id)
+      );
     insert into public.program_episodes (program_id, workout_id, position, week, week_theme)
     select v_id, (e ->> 'workout_id')::uuid, (e ->> 'position')::smallint, (e ->> 'week')::smallint, e ->> 'week_theme'
     from jsonb_array_elements(coalesce(v_program -> 'episodes', '[]')) as e;
+    -- The source numbers only the episodes it lists, so a mixed program is numbered again.
+    if exists (
+      select 1 from public.program_episodes pe join public.workouts w on w.id = pe.workout_id
+      where pe.program_id = v_id and w.source <> 'seatable'
+    ) then
+      update public.program_episodes pe set position = n.position
+      from (
+        select e.workout_id, row_number() over (order by w.episode nulls last, e.position, e.workout_id) as position
+        from public.program_episodes e join public.workouts w on w.id = e.workout_id
+        where e.program_id = v_id
+      ) n
+      where pe.program_id = v_id and pe.workout_id = n.workout_id and pe.position <> n.position;
+    end if;
 
     v_programs := v_programs + 1;
     v_episodes := v_episodes + jsonb_array_length(coalesce(v_program -> 'episodes', '[]'));

@@ -107,6 +107,24 @@ describe("planSync", () => {
     expect(plan.writes).toMatchObject([{ kind: "adopt", id: "m1", expectedOverrides: { title: "Mine" } }]);
   });
 
+  it("adopts an episode added by hand once the source lists its program", () => {
+    const episode = { release_kind: "program", episode: 1, release_date: "2025-01-06" } as const;
+    const manual = existing("m1", null, episode, {
+      source: "manual",
+      source_base: "programs",
+      source_table: "t_prog",
+      synced: null,
+      synced_hash: null,
+    });
+    const listed = (table: string) => ({
+      ...parsed("r1", episode),
+      key: { base: "programs", table, rowId: "r1" } as const,
+    });
+    const over = options({ bases: ["programs"], tables: [] });
+    expect(planSync([listed("t_prog")], [manual], over).writes).toMatchObject([{ kind: "adopt", id: "m1" }]);
+    expect(planSync([listed("t_other")], [manual], over).writes).toMatchObject([{ kind: "insert" }]);
+  });
+
   it("reports overrides whose source value changed", () => {
     const plan = planSync(
       [parsed("r1", { title: "Strength with Kyle!" })],

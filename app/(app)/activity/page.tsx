@@ -139,7 +139,7 @@ async function Actions() {
               {modalityName.get(c.modality) ?? c.modality}
             </Whole>
           ) : (
-            <Whole key="modality">All modalities</Whole>
+            <Whole key="modality">{c.release_kind === "program" ? "Programs" : "All modalities"}</Whole>
           ),
           trainers.length > 0 ? (
             <Fragment key="people">

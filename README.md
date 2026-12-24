@@ -85,3 +85,7 @@ The catalog comes from the community Fitness+ databases shared on Reddit, which 
 - [Fitness+ Programs](https://cloud.seatable.io/dtable/external-links/94ac1051c96a470aacbd/)
 
 An independent, non-commercial project, not affiliated with or endorsed by Apple. Apple, Apple Fitness+ and Apple Health are trademarks of Apple Inc.
+
+## License
+
+The code is under the [MIT License](LICENSE). It doesn't cover the catalog data, including the trimmed samples in `tests/fixtures/seatable/`, which belongs to its respective owners.
